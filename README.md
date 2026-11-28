@@ -133,6 +133,17 @@ There is no "keep it off" or lock option: the vendor app's "permanently closed" 
 
 To update, install the new APK over the old one the same way. Release APKs all share one signing key, so they update each other. A locally built APK is signed with your own debug key: uninstall the old version before switching between a release and a local build.
 
+### Beta versions
+
+Betas are test builds of a change, published before it is released to everyone, to try it on a head unit first. They are on the same [Releases](../../releases) page, marked **Pre-release** and tagged `vX.Y.Z-beta.N` (for example `v0.21.0-beta.2`, the second beta of what became v0.21.0). The latest release at the top of the page is never a beta.
+
+- **Get them from the app**: turn on **Beta program** in **Settings** → UPDATES. The update check and **Check for updates now** then offer betas as well as releases. See [beta program](#beta-program).
+- **Install one by hand**: download `nostartstop-vX.Y.Z-beta.N.apk` from its pre-release and install it like any release (steps above). Betas are signed with the release key, so a beta installs over the release before it, and the release `vX.Y.Z` installs over its own betas.
+- **Only the newest beta is worth trying.** A beta older than the latest release has nothing the release lacks, and Android will not install it over a newer version.
+- **What a beta adds**: its release notes name the branch it was built from; the untested CAN boxes and the beta switches it offers are listed under [What it does](#what-it-does).
+- **Going back**: turning **Beta program** off keeps the beta until the next release. To go back at once, uninstall the app and install the latest release; that clears its settings.
+- **Tell us how it went** with the [beta report form](https://github.com/lleirborras/android-start-stop/issues/new?template=beta-report.yml).
+
 ## Updating from the app
 
 With the head unit online (phone hotspot or Wi-Fi):
