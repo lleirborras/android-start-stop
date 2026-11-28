@@ -727,7 +727,10 @@ public class MainActivity extends Activity implements CanBox.Listener {
             page.addView(slot, slotLp);
         } else {
             LinearLayout body = new LinearLayout(this);
-            body.addView(stateCard(), new LinearLayout.LayoutParams(0, -1, 5f));
+            View card = stateCard();
+            // At least as tall as the actions beside it; it grows for a long hint or feedback line.
+            card.setMinimumHeight(dp(248));
+            body.addView(card, new LinearLayout.LayoutParams(0, -2, 5f));
             LinearLayout.LayoutParams slotLp = new LinearLayout.LayoutParams(-1, dp(56));
             slotLp.topMargin = dp(12);
             actions.addView(slot, slotLp);

@@ -43,7 +43,7 @@ public class LogActivity extends Activity {
     private final Runnable reread = new Runnable() {
         @Override
         public void run() {
-            renderLog();
+            readLog();
             handler.postDelayed(this, REREAD_MS);
         }
     };
@@ -137,7 +137,7 @@ public class LogActivity extends Activity {
     }
 
     /** Reads the file again; follows the newest line only while the view is already at the bottom. */
-    private void renderLog() {
+    private void readLog() {
         StringBuilder all = new StringBuilder();
         SpannableStringBuilder sb = new SpannableStringBuilder();
         for (String s : LogFile.tail(this, MAX_LINES)) {

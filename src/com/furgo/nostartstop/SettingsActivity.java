@@ -116,6 +116,7 @@ public class SettingsActivity extends Activity {
     protected void onPause() {
         if (UpdateJob.onResult == jobDone) UpdateJob.onResult = null;
         if (Telemetry.onChange == shareChanged) Telemetry.onChange = null;
+        handler.removeCallbacks(shareChanged);
         super.onPause();
     }
 
@@ -562,7 +563,11 @@ public class SettingsActivity extends Activity {
     }
 
     private void renderLogSub() {
-        if (Telemetry.configured()) logSub.setText(ShareLine.now(this).text);
+        if (!Telemetry.configured()) return;
+        handler.removeCallbacks(shareChanged);
+        ShareStatus st = ShareLine.now(this);
+        logSub.setText(st.text);
+        if (st.recheckMs >= 0 && Telemetry.onChange == shareChanged) handler.postDelayed(shareChanged, st.recheckMs);
     }
 
     private void toggleWithoutAdb() {

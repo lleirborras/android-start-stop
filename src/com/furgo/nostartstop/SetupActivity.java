@@ -61,7 +61,10 @@ public class SetupActivity extends Activity {
         detection = DeviceWatch.carDetection(this);
         beta = CanBox.betaBuild(this);
         choices = CarSetup.choices(detection, beta);
-        selected = CarSetup.suggestion(detection, Prefs.setupChoice(this), beta);
+        String stored = Prefs.setupChoice(this);
+        // The suggestion never picks "not listed"; a confirmed "not listed" stays selected when changing it.
+        selected = CarSetup.decide(detection, stored, Prefs.setupDetection(this), beta) == CarSetup.REFUSE ? stored
+                : CarSetup.suggestion(detection, stored, beta);
         setContentView(build());
     }
 
