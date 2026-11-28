@@ -42,33 +42,33 @@ final class HelpText {
             {"OFF / ON / UNKNOWN", "INACTIU / ACTIU / DESCONEGUT", "INACTIVO / ACTIVO / DESCONOCIDO",
                     "INACTIF / ACTIF / INCONNU", "AUS / AN / UNBEKANNT", "DISATTIVO / ATTIVO / SCONOSCIUTO",
                     "DESLIGADO / LIGADO / DESCONHECIDO"},
-            {"The stop-start symbol, the \"A\" in a circular arrow, on a soft glow: struck through and green for OFF, "
-                    + "the goal; plain and white for ON; a dashed amber ring with \"?\" for UNKNOWN. The word beside "
-                    + "it takes the same colour. The symbol is dimmed while the app cannot reach the car.",
-                    "El símbol de l'Stop & Start, la «A» dins d'una fletxa circular, sobre una llum suau: ratllat i "
-                    + "verd per a INACTIU, l'objectiu; net i blanc per a ACTIU; un cercle ambre discontinu amb «?» per "
-                    + "a DESCONEGUT. La paraula del costat pren el mateix color. El símbol s'enfosqueix mentre "
-                    + "l'aplicació no pot arribar al cotxe.",
-                    "El símbolo del Stop & Start, la «A» dentro de una flecha circular, sobre un brillo suave: tachado "
-                    + "y verde para INACTIVO, el objetivo; limpio y blanco para ACTIVO; un círculo ámbar discontinuo "
-                    + "con «?» para DESCONOCIDO. La palabra de al lado toma el mismo color. El símbolo se atenúa "
-                    + "mientras la aplicación no puede llegar al coche.",
-                    "Le symbole Stop & Start, le « A » dans une flèche circulaire, sur un halo doux : barré et vert "
-                    + "pour INACTIF, le but ; simple et blanc pour ACTIF ; un cercle ambre en pointillés avec « ? » "
-                    + "pour INCONNU. Le mot à côté prend la même couleur. Le symbole est atténué tant que "
+            {"The stop-start symbol, the \"A\" in a circular arrow, on a soft glow: green for ON and amber, struck "
+                    + "through, for OFF, as the instrument cluster shows it; a dashed grey ring with \"?\" for UNKNOWN. "
+                    + "The word beside it takes the same colour. The symbol is dimmed while the app cannot reach the car.",
+                    "El símbol de l'Stop & Start, la «A» dins d'una fletxa circular, sobre una llum suau: verd per a "
+                    + "ACTIU i ambre, ratllat, per a INACTIU, com el mostra el quadre d'instruments; un cercle gris "
+                    + "discontinu amb «?» per a DESCONEGUT. La paraula del costat pren el mateix color. El símbol "
+                    + "s'enfosqueix mentre l'aplicació no pot arribar al cotxe.",
+                    "El símbolo del Stop & Start, la «A» dentro de una flecha circular, sobre un brillo suave: verde "
+                    + "para ACTIVO y ámbar, tachado, para INACTIVO, como lo muestra el cuadro de instrumentos; un "
+                    + "círculo gris discontinuo con «?» para DESCONOCIDO. La palabra de al lado toma el mismo color. "
+                    + "El símbolo se atenúa mientras la aplicación no puede llegar al coche.",
+                    "Le symbole Stop & Start, le « A » dans une flèche circulaire, sur un halo doux : vert pour ACTIF "
+                    + "et ambre, barré, pour INACTIF, comme l'affiche le tableau de bord ; un cercle gris en pointillés "
+                    + "avec « ? » pour INCONNU. Le mot à côté prend la même couleur. Le symbole est atténué tant que "
                     + "l'application ne peut pas joindre le véhicule.",
-                    "Das Stop & Start-Symbol, das „A“ in einem Kreispfeil, auf sanftem Schein: durchgestrichen und "
-                    + "grün für AUS, das Ziel; schlicht und weiß für AN; ein gestrichelter bernsteinfarbener Ring mit "
-                    + "„?“ für UNBEKANNT. Das Wort daneben hat dieselbe Farbe. Das Symbol ist abgedunkelt, solange "
-                    + "die App das Auto nicht erreicht.",
-                    "Il simbolo dello Stop & Start, la «A» in una freccia circolare, su un alone tenue: barrato e "
-                    + "verde per DISATTIVO, l'obiettivo; semplice e bianco per ATTIVO; un cerchio ambra tratteggiato "
-                    + "con «?» per SCONOSCIUTO. La parola accanto prende lo stesso colore. Il simbolo è attenuato "
-                    + "finché l'app non riesce a raggiungere l'auto.",
-                    "O símbolo do Stop & Start, o «A» numa seta circular, sobre um brilho suave: riscado e verde para "
-                    + "DESLIGADO, o objetivo; simples e branco para LIGADO; um círculo âmbar tracejado com «?» para "
-                    + "DESCONHECIDO. A palavra ao lado fica da mesma cor. O símbolo fica esbatido enquanto a app não "
-                    + "consegue chegar ao carro."},
+                    "Das Stop & Start-Symbol, das „A“ in einem Kreispfeil, auf sanftem Schein: grün für AN und "
+                    + "bernsteinfarben, durchgestrichen, für AUS, wie es das Kombiinstrument zeigt; ein gestrichelter "
+                    + "grauer Ring mit „?“ für UNBEKANNT. Das Wort daneben hat dieselbe Farbe. Das Symbol ist "
+                    + "abgedunkelt, solange die App das Auto nicht erreicht.",
+                    "Il simbolo dello Stop & Start, la «A» in una freccia circolare, su un alone tenue: verde per "
+                    + "ATTIVO e ambra, barrato, per DISATTIVO, come lo mostra il quadro strumenti; un cerchio grigio "
+                    + "tratteggiato con «?» per SCONOSCIUTO. La parola accanto prende lo stesso colore. Il simbolo è "
+                    + "attenuato finché l'app non riesce a raggiungere l'auto.",
+                    "O símbolo do Stop & Start, o «A» numa seta circular, sobre um brilho suave: verde para LIGADO e "
+                    + "âmbar, riscado, para DESLIGADO, como o painel de instrumentos o mostra; um círculo cinzento "
+                    + "tracejado com «?» para DESCONHECIDO. A palavra ao lado fica da mesma cor. O símbolo fica "
+                    + "esbatido enquanto a app não consegue chegar ao carro."},
             {"The tag and the time", "L'etiqueta i l'hora", "La etiqueta y la hora", "L'étiquette et l'heure",
                     "Kennzeichen und Uhrzeit", "L'etichetta e l'ora", "A etiqueta e a hora"},
             {"Under the word. ASSUMED: what the app works out. FROM THE CAR: read back from the car (beta profiles). "

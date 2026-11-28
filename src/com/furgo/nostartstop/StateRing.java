@@ -48,7 +48,7 @@ final class StateRing extends View {
     private int from = -1;          // the state fading out during a crossfade, or -1
     private int fromColor;
     private float fade = 1;         // 0..1: how far the new symbol has faded in
-    private int color = Ui.WARN;
+    private int color = Ui.OFF_STEEL;
     private int washColor;
     private boolean dim;
     private float glow = 1;
@@ -93,8 +93,9 @@ final class StateRing extends View {
         invalidate();
     }
 
+    /** The instrument cluster's colours: a green A while stop-start is on, an amber struck-through A while off. */
     static int color(int state) {
-        return state == AssumedState.OFF ? Ui.ACCENT : state == AssumedState.ON ? Ui.TEXT : Ui.WARN;
+        return state == AssumedState.OFF ? Ui.WARN : state == AssumedState.ON ? Ui.ACCENT : Ui.OFF_STEEL;
     }
 
     /** Shows the state at once, in its colour or in tint when that is not 0. */
