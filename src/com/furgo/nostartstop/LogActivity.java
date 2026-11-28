@@ -167,6 +167,8 @@ public class LogActivity extends Activity {
         LinearLayout.LayoutParams pathLp = new LinearLayout.LayoutParams(-1, -2);
         pathLp.topMargin = dp(8);
         root.addView(path, pathLp);
+        // Drops taps while another app's window covers this one.
+        root.setFilterTouchesWhenObscured(true);
         return root;
     }
 
@@ -195,7 +197,7 @@ public class LogActivity extends Activity {
             else shareLog();
             return;
         }
-        new android.app.AlertDialog.Builder(this)
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
                 .setTitle("The log holds raw car data")
                 .setMessage("It was recorded with Record car data and may include vehicle details such as the VIN."
                         + (save ? " The app's own log is private, but the copy in Download can be read by other apps on the "
@@ -209,6 +211,8 @@ public class LogActivity extends Activity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+        // An overlay from another app must not be able to answer it.
+        dialog.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
     }
 
     private static boolean holdsCarData(java.io.File f) {

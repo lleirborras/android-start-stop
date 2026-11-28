@@ -475,7 +475,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private void askAboutDiagnostics() {
         if (!Telemetry.configured() || Prefs.telemetryAnswered(this) || askingAboutDiagnostics) return;
         askingAboutDiagnostics = true;
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Share the app's log with the developer?")
                 .setMessage("Send this app's log to the developer? Each line includes the app version, "
                         + "Android version, head unit model and a random ID. The log holds the commands "
@@ -498,6 +498,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
                     }
                 })
                 .show();
+        // An overlay from another app must not be able to answer it.
+        dialog.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
     }
 
     private void setTelemetry(boolean on) {
@@ -794,6 +796,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
             }
         });
         rootView = root;
+        // Drops taps while another app's window covers this one.
+        root.setFilterTouchesWhenObscured(true);
         return root;
     }
 

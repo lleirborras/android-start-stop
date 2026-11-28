@@ -277,6 +277,8 @@ public class SettingsActivity extends Activity {
                 }
             }
         });
+        // Drops taps while another app's window covers this one.
+        scroll.setFilterTouchesWhenObscured(true);
         return scroll;
     }
 
@@ -409,6 +411,7 @@ public class SettingsActivity extends Activity {
                     }
                 })
                 .show();
+        startDialog.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
     }
 
     private void onUpdateClick() {
