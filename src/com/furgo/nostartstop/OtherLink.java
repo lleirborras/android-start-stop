@@ -127,7 +127,13 @@ abstract class OtherLink {
         private final BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context c, Intent intent) {
-                byte[] sync = intent.getByteArrayExtra("syncdata");
+                byte[] sync;
+                try {
+                    sync = intent.getByteArrayExtra("syncdata");
+                } catch (RuntimeException e) {
+                    // Any app can send this broadcast; extras that cannot be unparcelled are dropped.
+                    return;
+                }
                 byte[] data = OtherUnits.microntekData(sync);
                 if (data != null) sink.frame(sync[0] & 0xFF, data);
             }
