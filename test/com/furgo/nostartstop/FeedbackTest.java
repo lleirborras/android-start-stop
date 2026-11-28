@@ -66,6 +66,11 @@ public class FeedbackTest {
         flag("result is not idle", Feedback.of(null, false, RESULT_TEXT, false, false, false, AT_0841, true).idle,
                 false);
         flag("failure is not idle", Feedback.of(null, false, "", false, false, true, AT_0841, true).idle, false);
+        flag("no link is the link reason", Feedback.of(null, false, "", false, true, false, 0, false).linkReason, true);
+        flag("result over no link is not", Feedback.of(null, false, RESULT_TEXT, false, true, false, 0, false).linkReason,
+                false);
+        flag("last switch is not the link reason",
+                Feedback.of(null, false, "", false, false, false, AT_0841, true).linkReason, false);
         flag("nothing is not idle", Feedback.of(null, false, "", false, false, false, 0, false).idle, false);
 
         // Nothing to say: the empty result. "automatic" alone is not a switch.

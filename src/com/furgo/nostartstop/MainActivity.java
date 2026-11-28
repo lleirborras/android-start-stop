@@ -47,9 +47,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private static final int NEUTRAL = 0xFF1D2430;
     private static final int OFF_EDGE = 0xFF5B6678;   // border of the card, and of a button, for stop-start off
     private static final int NEUTRAL_PRESSED = 0xFF2B3544;
-    private static final int TONAL = 0xFF1B2A27;          // the switch button while stop-start is already off
-    private static final int TONAL_PRESSED = 0xFF22362F;
-    private static final int TONAL_EDGE = 0x6635D6A0;
+    private static final int DISABLED_TEXT = 0xFF8A93A6;
+    private static final int REASON = 0xFFC9CFDB;
 
     private static final long REQUERY_MS = 5000;
     private static final long STALE_MS = 12000;
@@ -84,6 +83,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private TextView switchSub;      // "Turns it ON" or "Turns it OFF" under the button's label
     private TextView assumedWord;
     private TextView assumedHint;
+    private TextView linkReason;     // before the hint: why the app cannot reach the car
     private TextView stateTag;       // ASSUMED, FROM THE CAR or SENT under the state word
     private TextView switchTime;     // beside the tag: the time of the last switch, "21:57 · automatic"
     private LinearLayout tagRow;
@@ -554,10 +554,10 @@ public class MainActivity extends Activity implements CanBox.Listener {
         int assumed = reported != null ? (reported ? AssumedState.ON : AssumedState.OFF) : sent ? sentShown : model;
 
         switchButton.setText(pending ? "Sending…" : "Switch stop-start");
-        int buttonColor = !usable ? MUTED : assumed == AssumedState.OFF ? ACCENT : TEXT;
+        int buttonColor = usable ? TEXT : DISABLED_TEXT;
         switchButton.setTextColor(buttonColor);
-        switchBox.setBackgroundDrawable(!usable ? pressable(NEUTRAL, NEUTRAL_PRESSED, 2)
-                : assumed == AssumedState.OFF ? tonal() : pressable(PRIMARY, PRIMARY_PRESSED, 0));
+        switchBox.setBackgroundDrawable(usable ? pressable(PRIMARY, PRIMARY_PRESSED, 0)
+                : pressable(NEUTRAL, NEUTRAL_PRESSED, 2));
         boolean subShown = assumed != AssumedState.UNKNOWN && !pending && !bootBusy;
         switchSub.setVisibility(subShown ? View.VISIBLE : View.GONE);
         switchSub.setText(assumed == AssumedState.ON ? "Turns it OFF" : "Turns it ON");
@@ -581,7 +581,9 @@ public class MainActivity extends Activity implements CanBox.Listener {
         // The idle line, the last switch of this cycle, moves next to the tag; any other line stays where it is.
         String time = f.idle && assumed != AssumedState.UNKNOWN
                 ? Feedback.clock(last) + " · " + (lastAtBoot ? "automatic" : "tap") : null;
-        String line = time != null ? "" : f.text;
+        String line = time != null || f.linkReason ? "" : f.text;
+        linkReason.setText(f.linkReason ? f.text : "");
+        linkReason.setVisibility(f.linkReason ? View.VISIBLE : View.GONE);
         feedback.setText(line);
         feedback.setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
         switchTime.setText(time != null ? time : "");
@@ -636,7 +638,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
 
     private void renderOutlined(TextView button, boolean enabled, int color, int edge) {
         button.setEnabled(enabled);
-        button.setTextColor(enabled ? color : 0xFF5C6676);
+        button.setTextColor(enabled ? color : DISABLED_TEXT);
         button.setBackgroundDrawable(enabled ? outlined(edge) : dashed());
     }
 
@@ -702,7 +704,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
     }
 
     private View buildUi() {
-        wordSp = narrow ? 52 : 80;
+        wordSp = narrow ? 52 : 104;
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(narrow ? 16 : 32), 0, dp(narrow ? 16 : 32), dp(4));
@@ -812,8 +814,11 @@ public class MainActivity extends Activity implements CanBox.Listener {
                 openOwn(SettingsActivity.class);
             }
         });
-        header.addView(helpView, new LinearLayout.LayoutParams(-2, dp(48)));
-        header.addView(settingsView, new LinearLayout.LayoutParams(-2, dp(48)));
+        int h = dp(narrow ? 48 : 64);
+        header.addView(helpView, new LinearLayout.LayoutParams(-2, h));
+        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(-2, h);
+        settingsLp.leftMargin = dp(8);
+        header.addView(settingsView, settingsLp);
         linkView = text("", 16, MUTED, true);
         linkView.setSingleLine(true);
         linkView.setGravity(Gravity.CENTER);
@@ -830,9 +835,12 @@ public class MainActivity extends Activity implements CanBox.Listener {
             linkLp.topMargin = dp(4);
             page.addView(linkView, linkLp);
         } else {
-            LinearLayout.LayoutParams linkLp = new LinearLayout.LayoutParams(-2, dp(48));
-            linkLp.leftMargin = dp(12);
-            header.addView(linkView, linkLp);
+            // A fixed width, so Help and Settings stay put when the pill's label changes.
+            FrameLayout pillSlot = new FrameLayout(this);
+            pillSlot.addView(linkView, new FrameLayout.LayoutParams(-2, dp(48), Gravity.RIGHT | Gravity.CENTER_VERTICAL));
+            LinearLayout.LayoutParams slotLp = new LinearLayout.LayoutParams(dp(260), dp(48));
+            slotLp.leftMargin = dp(12);
+            header.addView(pillSlot, slotLp);
             page.addView(header, new LinearLayout.LayoutParams(-1, -2));
         }
     }
@@ -840,9 +848,13 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private TextView headerLink(String label) {
         TextView v = text(label, 16, TEXT, true);
         v.setGravity(Gravity.CENTER);
-        v.setPadding(dp(narrow ? 12 : 20), 0, dp(narrow ? 12 : 20), 0);
-        v.setMinHeight(dp(48));
-        v.setBackgroundDrawable(pressable(0, NEUTRAL_PRESSED, 0));
+        v.setPadding(dp(narrow ? 16 : 24), 0, dp(narrow ? 16 : 24), 0);
+        v.setMinHeight(dp(narrow ? 48 : 64));
+        // Outlined like Close on the other screens.
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_pressed}, shape(NEUTRAL_PRESSED, 16, 2, OFF_EDGE));
+        s.addState(new int[]{}, shape(NEUTRAL, 16, 2, OFF_EDGE));
+        v.setBackgroundDrawable(s);
         return v;
     }
 
@@ -910,6 +922,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         LinearLayout card = new LinearLayout(this);
         stateCard = card;
         card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(narrow ? 16 : 20), dp(12), dp(narrow ? 16 : 20), dp(12));
 
         LinearLayout head = new LinearLayout(this);
@@ -962,6 +975,12 @@ public class MainActivity extends Activity implements CanBox.Listener {
             timeLp.leftMargin = dp(12);
             tags.addView(switchTime, timeLp);
         }
+
+        linkReason = text("", narrow ? 16 : 20, REASON, false);
+        linkReason.setVisibility(View.GONE);
+        LinearLayout.LayoutParams reasonLp = new LinearLayout.LayoutParams(-1, -2);
+        reasonLp.topMargin = dp(6);
+        card.addView(linkReason, reasonLp);
 
         assumedHint = text("", narrow ? 16 : 20, TEXT, false);
         assumedHint.setMaxLines(2);
@@ -1042,13 +1061,6 @@ public class MainActivity extends Activity implements CanBox.Listener {
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_pressed}, shape(NEUTRAL_PRESSED, 16, 2, edge));
         s.addState(new int[]{}, shape(NEUTRAL, 16, 2, edge));
-        return s;
-    }
-
-    private StateListDrawable tonal() {
-        StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_pressed}, shape(TONAL_PRESSED, 16, 1, TONAL_EDGE));
-        s.addState(new int[]{}, shape(TONAL, 16, 1, TONAL_EDGE));
         return s;
     }
 
