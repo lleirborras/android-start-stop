@@ -218,6 +218,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
             super(c);
             paint.setColor(WARN);
             setVisibility(GONE);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
         void run(boolean on) {
@@ -661,6 +662,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         switchSub.setVisibility(subShown ? View.VISIBLE : View.GONE);
         switchSub.setText(assumed == AssumedState.ON ? "Turns it OFF" : "Turns it ON");
         switchSub.setTextColor(buttonColor);
+        switchBox.setContentDescription(switchButton.getText() + (subShown ? ". " + switchSub.getText() : "")
+                + (usable || pending ? "" : ". Cannot send now"));
 
         int stateColor = StateRing.color(assumed);
         boolean down = shown == LINK_DOWN;
@@ -688,7 +691,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         if (tag == null) {
             stateTag.setVisibility(View.GONE);
         } else if (snap || !tag.equals(shownTag)) {
-            int tagColor = reported != null ? ACCENT : sent ? MUTED : WARN;
+            // SENT is grey, light enough to read at the narrow ring's 12 sp.
+            int tagColor = reported != null ? ACCENT : sent ? REASON : WARN;
             stateTag.setBackgroundDrawable(Ui.chip(this, 0, tagColor));
             stateTag.setVisibility(View.VISIBLE);
             crossfade(stateTag, tag, tagColor, !snap && confirmed, 120, 120);
@@ -950,6 +954,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         statusLine = Ui.body(this, "", narrow ? 14 : 16, REASON);
         statusLine.setSingleLine(true);
         statusLine.setEllipsize(TextUtils.TruncateAt.END);
+        // Read out when it changes: a result or a note comes while the eyes are on the road.
+        statusLine.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         View slot = secondarySlot();
         slotView = slot;
 
@@ -1106,6 +1112,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         panelText.setOrientation(LinearLayout.VERTICAL);
         panelText.setFocusable(true);
         panelText.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        panelText.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         panelTitle = Ui.text(this, "", narrow ? 20 : 22, TEXT, Ui.medium());
         panelBody = Ui.body(this, "", 16, REASON);
         panelBody.setLineSpacing(0, 1.1f);
