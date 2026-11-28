@@ -1,12 +1,11 @@
 package com.furgo.nostartstop;
 
 import android.app.Activity;
-import android.graphics.Typeface;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.DisplayMetrics;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -15,102 +14,97 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /** What the controls and the status lines of the main screen mean. Text only, readable with no network. */
 public class HelpActivity extends Activity {
     /** A {@link Problem} Help section to scroll to. */
     static final String EXTRA_SECTION = "section";
-    private static final int BG = 0xFF0B0E13;
-    private static final int CARD = 0xFF151A22;
-    private static final int CARD_EDGE = 0xFF232A35;
-    private static final int TEXT = 0xFFEAEFF5;
-    private static final int MUTED = 0xFF8792A2;
-    private static final int ACCENT = 0xFF35D6A0;
-    private static final int WARN = 0xFFFFB02E;
+    private static final int TEXT = Ui.TEXT;
+    private static final int MUTED = Ui.MUTED;
+    private static final int ACCENT = Ui.ACCENT;
+    private static final int WARN = Ui.WARN;
     private static final int OFF_EDGE = 0xFF5B6678;
-    private static final int NEUTRAL = 0xFF1D2430;
-    private static final int NARROW_DP = 900;
 
     private float density;
     private boolean narrow;
+    private String section;   // the section to show first, once
+    private final Map<String, View> sections = new HashMap<String, View>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         density = getResources().getDisplayMetrics().density;
-        narrow = getResources().getConfiguration().screenWidthDp < NARROW_DP;
+        narrow = getResources().getConfiguration().screenWidthDp < Ui.NARROW_DP;
+        if (savedInstanceState == null) section = getIntent().getStringExtra(EXTRA_SECTION);
         setContentView(build());
     }
 
     private View build() {
+        sections.clear();
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(narrow ? 16 : 32), dp(8), dp(narrow ? 16 : 32), dp(16));
+        page.setPadding(dp(narrow ? 16 : 32), 0, dp(narrow ? 16 : 32), dp(16));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setMinimumHeight(dp(44));
-        TextView title = text("HELP", 22, TEXT, true);
+        TextView title = Ui.text(this, "HELP", narrow ? 16 : 20, TEXT, Ui.medium());
         title.setLetterSpacing(0.12f);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView close = text("Close", 16, TEXT, true);
+        TextView close = Ui.text(this, "Close", 16, TEXT, Ui.medium());
         close.setGravity(Gravity.CENTER);
-        close.setPadding(dp(28), 0, dp(28), 0);
-        close.setBackgroundDrawable(shape(NEUTRAL, 16, 2, OFF_EDGE));
+        close.setPadding(dp(24), 0, dp(24), dp(Ui.shadowDp()));
+        close.setBackgroundDrawable(Ui.neutral(this));
         close.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
             }
         });
-        header.addView(close, new LinearLayout.LayoutParams(-2, dp(48)));
-        page.addView(header, new LinearLayout.LayoutParams(-1, -2));
+        header.addView(close, new LinearLayout.LayoutParams(-2, dp(48 + Ui.shadowDp())));
+        page.addView(header, new LinearLayout.LayoutParams(-1, dp(64)));
 
-        LinearLayout first = column();
-        LinearLayout second = narrow ? first : column();
-        stateCard(first);
-        carSetup(first);
-        engineStart(first);
-        backgroundStart(first);
-        headUnit(first);
-        car(first);
+        // One column of text, at most 640 dp wide, centred on a wide screen.
+        LinearLayout column = column();
+        stateCard(column);
+        panel(column);
+        carSetup(column);
+        engineStart(column);
+        backgroundStart(column);
         if (Telemetry.configured()) {
-            diagnostics(second);
-            sharing(second);
+            diagnostics(column);
+            sharing(column);
         }
-        logCard(second);
-        updates(second);
-        troubleshooting(second);
+        logCard(column);
+        updates(column);
+        troubleshooting(column);
+        car(column);
+        headUnit(column);
 
-        if (narrow) {
-            page.addView(first, new LinearLayout.LayoutParams(-1, -2));
-        } else {
-            LinearLayout columns = new LinearLayout(this);
-            columns.addView(first, new LinearLayout.LayoutParams(0, -2, 1f));
-            LinearLayout.LayoutParams secondLp = new LinearLayout.LayoutParams(0, -2, 1f);
-            secondLp.leftMargin = dp(24);
-            columns.addView(second, secondLp);
-            page.addView(columns, new LinearLayout.LayoutParams(-1, -2));
-        }
-
-        TextView by = text("No Start-Stop " + MainActivity.versionName(this) + ", by Lleïr Borràs\n"
-                + "github.com/lleirborras/android-start-stop", 14, MUTED, false);
+        TextView by = Ui.body(this, "No Start-Stop " + MainActivity.versionName(this) + ", by Lleïr Borràs\n"
+                + "github.com/lleirborras/android-start-stop", 14, MUTED);
         by.setGravity(Gravity.CENTER);
         by.setLineSpacing(0, 1.2f);
         LinearLayout.LayoutParams byLp = new LinearLayout.LayoutParams(-1, -2);
         byLp.topMargin = dp(20);
-        page.addView(by, byLp);
+        column.addView(by, byLp);
+        Ui.MaxWidth limit = new Ui.MaxWidth(this, dp(640));
+        limit.addView(column, new FrameLayout.LayoutParams(-1, -2));
+        FrameLayout centre = new FrameLayout(this);
+        centre.addView(limit, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_HORIZONTAL));
+        page.addView(centre, new LinearLayout.LayoutParams(-1, -2));
 
         final ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
+        scroll.setBackgroundDrawable(Ui.page());
         scroll.addView(page, new FrameLayout.LayoutParams(-1, -2));
         // The window's real width decides: split screen does not always come with a new configuration.
         scroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                if (r > l && (r - l < dp(NARROW_DP)) != narrow) {
+                if (r > l && (r - l < dp(Ui.NARROW_DP)) != narrow) {
                     narrow = !narrow;
                     scroll.post(new Runnable() {
                         @Override
@@ -121,37 +115,77 @@ public class HelpActivity extends Activity {
                 }
             }
         });
+        final View target = section != null ? sections.get(section) : null;
+        if (target != null) {
+            section = null;
+            scroll.post(new Runnable() {
+                @Override
+                public void run() {
+                    Rect r = new Rect();
+                    target.getDrawingRect(r);
+                    scroll.offsetDescendantRectToMyCoords(target, r);
+                    scroll.scrollTo(0, Math.max(0, r.top - dp(8)));
+                }
+            });
+        }
         return scroll;
     }
 
     private void stateCard(LinearLayout column) {
-        LinearLayout card = card(column, "Stop-start card");
+        LinearLayout card = card(column, "Stop-start ring", null);
         para(card, "The car does not report whether stop-start is on. The app works it out: the car turns stop-start on "
-                + "at every engine start, and each switch sent flips it. That is why the card tags it ASSUMED. "
+                + "at every engine start, and each switch sent flips it. That is why the ring tags it ASSUMED. "
                 + "The instrument cluster is always right.");
-        item(card, "ON / OFF", "With a tag under the word. ASSUMED: what the app works out. FROM THE CAR: read back "
+        item(card, "OFF / ON / UNKNOWN", "OFF, the goal, is a full green arc that glows. ON is a thin white line with "
+                + "a dot at its start. UNKNOWN is a short dashed amber arc. The word in the middle takes the same "
+                + "colour. The ring is dimmed while the app cannot reach the car.");
+        item(card, "The tag and the time", "Under the word. ASSUMED: what the app works out. FROM THE CAR: read back "
                 + "from the car (beta profiles). SENT: a switch went out while the app did not follow the ignition, "
-                + "so the card shows what that switch implies until the next ignition off. Next to the tag: the time "
-                + "of the last switch in this ignition cycle, and whether it was automatic or a tap. Green OFF is "
-                + "the goal; ON is white, UNKNOWN amber.");
+                + "so the ring shows what that switch implies until the next ignition off. Under the tag: the time "
+                + "of the last switch in this ignition cycle, and whether it was automatic or a tap.");
         item(card, "UNKNOWN", "The app did not follow the ignition: Switch off at engine start is off, the ignition "
                 + "was switched off, the head unit restarted, or the app gets no power messages from the head unit.");
         item(card, "Switch stop-start", "Sends one switch to the car, the same command as the car's own menu. Check "
-                + "the instrument cluster after it. Under its label: what a tap does, Turns it OFF or Turns it ON.");
+                + "the instrument cluster after it. Under its label: what a tap does, Turns it OFF or Turns it ON. "
+                + "While it waits for the car it says Sending… with an amber bar along its bottom.");
+        item(card, "Hold the ring", "Touch and hold the ring for under a second to switch, the same as the button: a "
+                + "line runs around the ring while you hold. Let go early and nothing is sent. A short tap does "
+                + "nothing.");
+        item(card, "The line above the button", "One line: what just happened, such as Sent at 14:50, or what to do "
+                + "next.");
         item(card, "Started / Stopped", "Shown while the state is unknown. Tap what the instrument cluster shows: "
                 + "Started if stop-start is on, Stopped if it is off. Sends nothing to the car. Greyed out while the app "
                 + "cannot follow the ignition.");
-        item(card, "Car shows the other state", "Tap it when the instrument cluster disagrees with the card. It flips "
+        item(card, "Car shows the other state", "Tap it when the instrument cluster disagrees with the ring. It flips "
                 + "the shown state and writes a line to the log, up to a daily limit. Sends nothing to the car.");
     }
 
+    private void panel(LinearLayout column) {
+        LinearLayout card = card(column, "When something is wrong", null);
+        para(card, "A panel above the button says what keeps stop-start from being switched off, with one button "
+                + "that fixes it. One problem shows at a time, the most pressing first. Help in the panel opens the "
+                + "part of this screen about it.");
+        item(card, "Confirm your car first", "Set up your car opens the car setup.");
+        item(card, "This car is not supported", "Change CAN box opens the car setup.");
+        item(card, "Cannot reach the car", "Red. Try Beta: reach the car without adb opens that switch in Settings. "
+                + "When it is already on, or the link failed some other way, the button opens this help instead.");
+        item(card, "Switch not sent", "Red. A tap's switch never went out. Try again sends it again.");
+        item(card, "Automatic switch failed", "Switch now sends one switch, the same as the button.");
+        item(card, "Automatic switching is off", "Turn on switches on Switch off at engine start.");
+        item(card, "Cannot see the ignition", "Background start opens that switch in Settings.");
+    }
+
     private void carSetup(LinearLayout column) {
-        LinearLayout card = card(column, "Your car");
+        LinearLayout card = card(column, "Your car", Problem.HELP_CAR);
         para(card, "The app sends nothing to the car until you confirm which car it is. It asks once after it is "
                 + "installed or updated, again when the head unit's CAN box setting changes, and when a stable "
                 + "release replaces a beta whose untested CAN box it does not offer.");
-        item(card, "SET UP YOUR CAR", "Shown at the top until you confirm; tap it to open the car setup. The switch "
-                + "button is grey and nothing is sent, also not at engine start.");
+        item(card, "First start", "A new install opens a short guide: what the app does, your car's CAN box, "
+                + "Switch off at engine start (on by default) with Background start, and, in builds that can share "
+                + "diagnostics, the diagnostics question. Back goes one step back; Skip only passes the welcome and "
+                + "the automatic step. Left before Done, it opens again the next time you open the app.");
+        item(card, "SET UP YOUR CAR", "Shown in amber at the top until you confirm; tap it to open the car setup. The "
+                + "switch button is grey and nothing is sent, also not at engine start.");
         item(card, "My car is not listed", "Confirm: send nothing. The app sends nothing and shows CAR NOT SUPPORTED.");
         item(card, "Not now", "Closes the setup and sends nothing. The top keeps saying SET UP YOUR CAR. Opened "
                 + "from Settings it reads Cancel and keeps the CAN box you had.");
@@ -162,17 +196,18 @@ public class HelpActivity extends Activity {
                 + "boxes under BETA · UNTESTED: VW, Honda, Haval and other PSA boxes on Topway units, and PSA with a "
                 + "Raise box on FYT or Microntek units. Tap a card, then Confirm.");
         item(card, "Use anyway", "Shown instead of Confirm for a box other than the one the head unit reports, with "
-                + "a warning above it. Tap it only if you know the head unit is set up wrong.");
-        item(card, "Settings", "Opens from the top of the main screen. Its CAR section shows the car the head unit "
-                + "reports, the confirmed CAN box and Change CAN box, which opens the same cards. Show log, "
-                + "Background start, the update checks, Share diagnostics, Record car data and the beta switches "
-                + "are there too.");
+                + "a warning beside it. Tap it only if you know the head unit is set up wrong.");
+        item(card, "Settings", "Opens from the gear at the top of the main screen. Its groups, the most used first: "
+                + "AUTOMATIC (Switch off at engine start, Background start), YOUR CAR (the car the head unit reports, "
+                + "the confirmed CAN box and Change CAN box, which opens the same cards), DIAGNOSTICS (Share "
+                + "diagnostics, Show log, Record car data), UPDATES (the update checks and the Beta program) and BETA.");
     }
 
     private void engineStart(LinearLayout column) {
-        LinearLayout card = card(column, "Switch off at engine start");
+        LinearLayout card = card(column, "Switch off at engine start", Problem.HELP_ENGINE);
         para(card, "The car turns stop-start on at every engine start. With this on, the app sends one switch after "
-                + "each engine start, which turns it off.");
+                + "each engine start, which turns it off. Turn it on or off on the main screen, or in Settings under "
+                + "AUTOMATIC.");
         item(card, "When it sends", "Once the engine runs: a battery reading of 13.0 V or more, at least 5 seconds "
                 + "after the start. One switch per engine start, and none if you already switched from the screen "
                 + "since that start. Nothing is sent if the engine is not seen running within 3 minutes.");
@@ -182,13 +217,13 @@ public class HelpActivity extends Activity {
                 + "silent notification, \"Watching for engine start\".");
         item(card, "A battery charger", "A charger that holds the battery at 13.0 V or more with the engine off can "
                 + "make the app send one switch it should not.");
-        item(card, "\"Automatic switch failed. Tap to switch.\"", "The switch could not be sent: the head unit "
-                + "refused it, or there was no link to the car within 30 seconds. It is not tried again until the "
-                + "next engine start. The message stays until you switch from the screen.");
+        item(card, "Automatic switch failed", "The switch could not be sent: the head unit refused it, or there was no "
+                + "link to the car within 30 seconds. It is not tried again until the next engine start. The panel "
+                + "stays until you switch from the screen; Switch now sends one.");
     }
 
     private void headUnit(LinearLayout column) {
-        LinearLayout card = card(column, "This head unit");
+        LinearLayout card = card(column, "This head unit", null);
         DisplayMetrics m = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getRealMetrics(m);
         item(card, "App version", MainActivity.versionName(this));
@@ -200,15 +235,15 @@ public class HelpActivity extends Activity {
     }
 
     private void car(LinearLayout column) {
-        LinearLayout card = card(column, "Nothing changes in the car");
+        LinearLayout card = card(column, "Nothing changes in the car", null);
         para(card, "The app changes nothing in the car: no coding and no wiring. It sends the command the car's own "
                 + "settings menu sends. Turn Switch off at engine start off, or uninstall the app, and the car behaves as it "
                 + "left the factory.");
     }
 
     private void sharing(LinearLayout column) {
-        LinearLayout card = card(column, "What Share diagnostics sends");
-        para(card, "Nothing is sent before you answer the question on first launch, and nothing while the switch "
+        LinearLayout card = card(column, "What Share diagnostics sends", null);
+        para(card, "Nothing is sent before you answer the question in the first start, and nothing while the switch "
                 + "is off.");
         item(card, "With each log line", "The line itself, the app version, the Android SDK level, the head unit's "
                 + "model name and a random id made for this install. The id is not tied to you or to the vehicle.");
@@ -218,21 +253,23 @@ public class HelpActivity extends Activity {
     }
 
     private void logCard(LinearLayout column) {
-        LinearLayout card = card(column, "The log");
+        LinearLayout card = card(column, "The log", null);
         para(card, "The commands sent, the car's status frames, what the automatic switch saw and did, the assumed "
                 + "state, boot, screen, shutdown and network events, and errors.");
-        item(card, "Show log", "In Settings, under DATA. Opens the last 200 lines, the newest at the bottom. It "
+        item(card, "Show log", "In Settings, under DIAGNOSTICS. Opens the last 200 lines, the newest at the bottom. It "
                 + "follows new lines while you are at the bottom. Lines about a failure or an error are amber.");
         item(card, "Share", "On the Log screen. Sends the newest 2000 lines as text to an app you pick. Nothing "
                 + "leaves the head unit without this tap or the next one.");
         item(card, "Save to Download", "On the Log screen, Android 10 and later. Writes the whole log to "
-                + "Download/nostartstop-<date>-<time>.log on the head unit's storage.");
+                + "Download/nostartstop-<date>-<time>.log on the head unit's storage. Lines about a failure have an "
+                + "amber bar beside them.");
         item(card, "Record car data", "Off by default. Also logs the raw frames from the car, engine and vehicle "
                 + "speed, battery voltage and the head unit's identity. This may include vehicle details such as "
                 + "the VIN. Leave it off unless you are asked for it.");
-        item(card, "Beta: reach the car without adb", "Off by default. Some head units block the link to the car "
-                + "for apps that are not part of the system, and the card says NOT CONNECTED. This asks Android "
-                + "to lift that block for this app only. The log says if it failed.");
+        item(card, "Beta: reach the car without adb", "Off by default, in Settings under BETA. Some head units block "
+                + "the link to the car for apps that are not part of the system, and the main screen says NOT "
+                + "CONNECTED. This asks Android to lift that block for this app only; the panel's Try Beta button "
+                + "opens it. The log says if it failed.");
         item(card, "Beta: guess the engine start", "Beta builds only, off by default. For an FYT or Microntek "
                 + "CAN box where the head unit gives no engine speed: the engine is taken as running 15 s after "
                 + "ignition on. A switch sent before the engine runs is undone by the start.");
@@ -241,24 +278,24 @@ public class HelpActivity extends Activity {
     }
 
     private void updates(LinearLayout column) {
-        LinearLayout card = card(column, "Updates");
+        LinearLayout card = card(column, "Updates", null);
         item(card, "Check for updates now", "In Settings. Needs a network. It turns into Install vX.Y.Z when a newer "
                 + "release exists, or says Up to date. Tap Install; Android asks you to confirm.");
         item(card, "The first time", "Android says the app is not allowed to install unknown apps. Tap Settings, "
                 + "allow it for No Start-Stop, go back and tap Install again.");
         item(card, "Check for updates automatically", "About once a day and after a boot, only with a network. It "
                 + "shows a notification and never downloads or installs by itself.");
-        item(card, "Beta program", "In Settings, under BETA. Also offers test builds, shown as vX.Y.Z beta N. Leaving does not "
+        item(card, "Beta program", "In Settings, under UPDATES. Also offers test builds, shown as vX.Y.Z beta N. Leaving does not "
                 + "go back: the beta stays until the next stable version.");
         item(card, "After an update", "The app closes. Open it again. Settings and the log are kept.");
     }
 
     private void backgroundStart(LinearLayout column) {
-        LinearLayout card = card(column, "Background start");
+        LinearLayout card = card(column, "Background start", Problem.HELP_BACKGROUND);
         para(card, "Lets Android start the app without its screen, when the head unit powers on and after it stopped "
                 + "the app. Switch off at engine start then also works when another app was on screen.");
-        item(card, "Turn it on", "Tap Background start in Settings, then Open settings, and allow notification access "
-                + "for No Start-Stop. The app reads no notification; Android starts apps that have this access.");
+        item(card, "Turn it on", "Tap Background start in Settings, under AUTOMATIC, or in the first start. Then tap "
+                + "Open settings and allow notification access for No Start-Stop. The app reads no notification; Android starts apps that have this access.");
         item(card, "What it does then", "A start in the background sends nothing by itself. The app sends its "
                 + "switch once the head unit wakes at the next ignition on and the engine runs, if Android kept the app "
                 + "running until then.");
@@ -274,7 +311,7 @@ public class HelpActivity extends Activity {
     }
 
     private void diagnostics(LinearLayout column) {
-        LinearLayout card = card(column, "Diagnostics line");
+        LinearLayout card = card(column, "Diagnostics line", null);
         para(card, "The line at the top of the Log screen, and under Show log in Settings, shows what happens to "
                 + "the log lines while Share diagnostics is on. Lines are stored on the head unit until there is a "
                 + "network, then sent to the developer. A failed send also shows at the bottom of the main screen; "
@@ -292,19 +329,21 @@ public class HelpActivity extends Activity {
     }
 
     private void troubleshooting(LinearLayout column) {
-        LinearLayout card = card(column, "If something is wrong");
+        LinearLayout card = card(column, "If something is wrong", Problem.HELP_TROUBLE);
         item(card, "\"This app may be harmful\" when installing or updating", "Google Play Protect shows this for "
                 + "apps it does not know; this one is not on Google Play. Tap Install anyway. If an update stopped "
                 + "there, tap Install again. To stop the prompt, turn off Scan apps with Play Protect in the Play Store.");
-        item(card, "NOT CONNECTED", "The app cannot reach the head unit's car interface. The switch button is grey "
-                + "and nothing is sent. It only works on Topway head units.");
+        item(card, "NOT CONNECTED", "The app cannot reach the head unit's car interface. The ring is dimmed, the "
+                + "switch button is grey and nothing is sent. It only works on Topway head units. If the log shows "
+                + "TWUtil unavailable, try Beta: reach the car without adb, or with adb run adb shell settings put "
+                + "global hidden_api_policy 1.");
         item(card, "\"No answer from the car.\"", "The switch was sent but not confirmed within 3 seconds. Check the "
                 + "instrument cluster before you tap again: it may have worked. With \"Nothing sent.\" after it, "
                 + "the car gave no status in time and no switch went out.");
         item(card, "Nothing happens at engine start", "Check that Switch off at engine start is on, and that the app "
                 + "was running: open it once and leave it on screen when you switch the ignition off, or turn "
                 + "Background start on. The log shows \"wake\" and \"auto:\" lines when the app saw the engine start.");
-        item(card, "Stop-start is on though the card says OFF", "Tap Car shows the other state, then Switch stop-start "
+        item(card, "Stop-start is on though the ring says OFF", "Tap Car shows the other state, then Switch stop-start "
                 + "once.");
     }
 
@@ -314,14 +353,15 @@ public class HelpActivity extends Activity {
         return c;
     }
 
-    private LinearLayout card(LinearLayout column, String title) {
+    /** A card with an overline title; key names it for a Help link from the main screen's panel. */
+    private LinearLayout card(LinearLayout column, String title, String key) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(24), dp(16), dp(24), dp(20));
-        card.setBackgroundDrawable(shape(CARD, 16, 1, CARD_EDGE));
-        TextView t = text(title.toUpperCase(Locale.ROOT), 13, MUTED, true);
-        t.setLetterSpacing(0.14f);
+        card.setPadding(dp(24), dp(16), dp(24), dp(20 + Ui.shadowDp()));
+        card.setBackgroundDrawable(Ui.card(this));
+        TextView t = Ui.overline(this, title.toUpperCase(Locale.ROOT));
         card.addView(t);
+        if (key != null) sections.put(key, card);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(8);
         column.addView(card, lp);
@@ -329,7 +369,7 @@ public class HelpActivity extends Activity {
     }
 
     private void para(LinearLayout card, String body) {
-        TextView v = text(body, 16, TEXT, false);
+        TextView v = Ui.body(this, body, 16, TEXT);
         v.setLineSpacing(0, 1.15f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(8);
@@ -339,8 +379,8 @@ public class HelpActivity extends Activity {
     private void item(LinearLayout card, String name, String body) {
         LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(-1, -2);
         nameLp.topMargin = dp(14);
-        card.addView(text(name, 16, TEXT, true), nameLp);
-        TextView v = text(body, 15, MUTED, false);
+        card.addView(Ui.text(this, name, 16, TEXT, Ui.medium()), nameLp);
+        TextView v = Ui.body(this, body, 16, Ui.REASON);
         v.setLineSpacing(0, 1.15f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(2);
@@ -360,33 +400,16 @@ public class HelpActivity extends Activity {
         row.addView(d, new LinearLayout.LayoutParams(dp(10), dp(10)));
         LinearLayout.LayoutParams lineLp = new LinearLayout.LayoutParams(0, -2, 1f);
         lineLp.leftMargin = dp(10);
-        row.addView(text(line, 16, TEXT, true), lineLp);
+        row.addView(Ui.text(this, line, 16, TEXT, Ui.medium()), lineLp);
         LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
         rowLp.topMargin = dp(14);
         card.addView(row, rowLp);
-        TextView v = text(body, 15, MUTED, false);
+        TextView v = Ui.body(this, body, 16, Ui.REASON);
         v.setLineSpacing(0, 1.15f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(2);
         lp.leftMargin = dp(20);
         card.addView(v, lp);
-    }
-
-    private TextView text(String s, float sp, int color, boolean bold) {
-        TextView v = new TextView(this);
-        v.setText(s);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        v.setTextColor(color);
-        v.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-        return v;
-    }
-
-    private GradientDrawable shape(int fill, int radiusDp, int strokeDp, int stroke) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(fill);
-        d.setCornerRadius(dp(radiusDp));
-        if (strokeDp > 0) d.setStroke(dp(strokeDp), stroke);
-        return d;
     }
 
     private int dp(float v) {
