@@ -254,9 +254,11 @@ jobs:
           elif [ "$GITHUB_REF_TYPE" != tag ] && [ -n "$pr" ]; then
             gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" > "$RUNNER_TEMP/pr.json"
             author=$(jq -r '.user.login' "$RUNNER_TEMP/pr.json")
+            author_id=$(jq -r '.user.id' "$RUNNER_TEMP/pr.json")
             # Title and body are read now, not at the merge, and an author can still edit them: only the owner's
-            # pull requests become the notes. Anyone else's get generated notes.
-            if [ "$author" != "$GITHUB_REPOSITORY_OWNER" ]; then
+            # pull requests become the notes (by account id, which a rename cannot change). Anyone else's get generated
+            # notes. Only the owner can edit the owner's pull request, so reading it at release time trusts no one new.
+            if [ "$author_id" != "$GITHUB_REPOSITORY_OWNER_ID" ]; then
               echo "::warning::Pull request #$pr is by $author, not the owner: using generated notes"
               gh release create "$RELEASE_TAG" "$apk" --target "$GITHUB_SHA" --title "$RELEASE_TAG" --generate-notes
             else
