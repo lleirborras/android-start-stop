@@ -129,11 +129,14 @@ public class HelpActivity extends Activity {
                 + "The instrument cluster is always right.");
         item(card, "ON / OFF", "With a tag under the word. ASSUMED: what the app works out. FROM THE CAR: read back "
                 + "from the car (beta profiles). SENT: a switch went out while the app did not follow the ignition, "
-                + "so the card shows what that switch implies until the next ignition off.");
+                + "so the card shows what that switch implies until the next ignition off. Next to the tag: the time "
+                + "of the last switch in this ignition cycle, and whether it was automatic or a tap. Green OFF is "
+                + "the goal; ON is white, UNKNOWN amber.");
         item(card, "UNKNOWN", "The app did not follow the ignition: Switch off at engine start is off, the ignition "
                 + "was switched off, the head unit restarted, or the app gets no power messages from the head unit.");
         item(card, "Switch stop-start", "Sends one switch to the car, the same command as the car's own menu. Check "
-                + "the instrument cluster after it.");
+                + "the instrument cluster after it. Under its label: what a tap does, Turns it OFF or Turns it ON. "
+                + "While stop-start is already off the button is quieter.");
         item(card, "Started / Stopped", "Shown while the state is unknown. Tap what the instrument cluster shows: "
                 + "Started if stop-start is on, Stopped if it is off. Sends nothing to the car. Greyed out while the app "
                 + "cannot follow the ignition.");
@@ -149,14 +152,19 @@ public class HelpActivity extends Activity {
         item(card, "SET UP YOUR CAR", "Shown at the top until you confirm; tap it to open the car setup. The switch "
                 + "button is grey and nothing is sent, also not at engine start.");
         item(card, "My car is not listed", "Confirm: send nothing. The app sends nothing and shows CAR NOT SUPPORTED.");
-        item(card, "Not now", "Closes the setup and sends nothing. The top keeps saying SET UP YOUR CAR.");
+        item(card, "Not now", "Closes the setup and sends nothing. The top keeps saying SET UP YOUR CAR. Opened "
+                + "from Settings it reads Cancel and keeps the CAN box you had.");
+        item(card, "The CAN box cards", "One card per CAN box, with your last pick or the box the head unit reports "
+                + "selected. The box the head unit reports comes first, tagged MATCHES THIS HEAD UNIT. Stable releases "
+                + "list only PSA with a Raise box, the one tested on a car (TESTED). Beta builds also list untested "
+                + "boxes under BETA · UNTESTED: VW, Honda, Haval and other PSA boxes on Topway units, and PSA with a "
+                + "Raise box on FYT or Microntek units. Tap a card, then Confirm.");
+        item(card, "Use anyway", "Shown instead of Confirm for a box other than the one the head unit reports, with "
+                + "a warning above it. Tap it only if you know the head unit is set up wrong.");
         item(card, "Settings", "Opens from the top of the main screen. Its CAR section shows the car the head unit "
-                + "reports and the CAN box dropdown. Background start, the update checks, Share diagnostics, "
-                + "Record car data and the beta switches are there too.");
-        item(card, "CAN box", "A dropdown, set to your last pick or the box the head unit reports. Stable releases "
-                + "list only PSA with a Raise box, the one tested on a car. Beta builds also list untested boxes: "
-                + "VW, Honda, Haval and other PSA boxes on Topway units, and PSA with a Raise box on FYT or "
-                + "Microntek units. Picking another box than the head unit reports asks first.");
+                + "reports, the confirmed CAN box and Change CAN box, which opens the same cards. Show log, "
+                + "Background start, the update checks, Share diagnostics, Record car data and the beta switches "
+                + "are there too.");
     }
 
     private void engineStart(LinearLayout column) {
@@ -210,8 +218,9 @@ public class HelpActivity extends Activity {
     private void logCard(LinearLayout column) {
         LinearLayout card = card(column, "The log");
         para(card, "The commands sent, the car's status frames, what the automatic switch saw and did, the assumed "
-                + "state, boot, screen, shutdown and network events, and errors. On a narrow screen it is folded: tap "
-                + "LOG to open it.");
+                + "state, boot, screen, shutdown and network events, and errors.");
+        item(card, "Show log", "In Settings, under DATA. Opens the last 200 lines, the newest at the bottom. It "
+                + "follows new lines while you are at the bottom. Lines about a failure or an error are amber.");
         item(card, "Record car data", "Off by default. Also logs the raw frames from the car, engine and vehicle "
                 + "speed, battery voltage and the head unit's identity. This may include vehicle details such as "
                 + "the VIN. Leave it off unless you are asked for it.");
@@ -260,8 +269,10 @@ public class HelpActivity extends Activity {
 
     private void diagnostics(LinearLayout column) {
         LinearLayout card = card(column, "Diagnostics line");
-        para(card, "The line under the log shows what happens to the log lines while Share diagnostics is on. "
-                + "Lines are stored on the head unit until there is a network, then sent to the developer.");
+        para(card, "The line at the top of the Log screen, and under Show log in Settings, shows what happens to "
+                + "the log lines while Share diagnostics is on. Lines are stored on the head unit until there is a "
+                + "network, then sent to the developer. A failed send also shows at the bottom of the main screen; "
+                + "tap it to open Settings.");
         state(card, 0, "Diagnostics off", "Nothing is stored for sending and nothing is sent.");
         state(card, ACCENT, "Diagnostics on, nothing waiting", "Nothing was sent since the app started.");
         state(card, MUTED, "3 lines waiting to send", "They go out in the next batch, a few seconds later.");
@@ -330,7 +341,7 @@ public class HelpActivity extends Activity {
         card.addView(v, lp);
     }
 
-    /** One state of the diagnostics line, drawn as on the main screen; dot 0 is the ring shown while sharing is off. */
+    /** One state of the diagnostics line, drawn as on the Log screen; dot 0 is the ring shown while sharing is off. */
     private void state(LinearLayout card, int dot, String line, String body) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
