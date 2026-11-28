@@ -15,6 +15,8 @@ public class LogLineTest {
         check("engine is car data", LogLine.carData("2026-11-28 15:31:38  engine rpm=800 speed=0"), true);
         check("status is not", LogLine.carData("2026-11-28 15:31:38  status 00 4A 6B F0 99 10 C3 1E 80"), false);
         check("auto line is not", LogLine.carData("2026-11-28 15:31:38  auto: frame went out"), false);
+        check("battery is car data", LogLine.carData("2026-11-28 15:31:38  battery 14.26 V"), true);
+        check("watch battery is not", LogLine.carData("2026-11-28 15:31:38  watch: battery 14.26 V"), false);
         System.out.println("LogLineTest passed");
     }
 

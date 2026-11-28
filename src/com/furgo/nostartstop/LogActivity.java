@@ -188,13 +188,9 @@ public class LogActivity extends Activity {
      * sits in Download, where other apps on the head unit can read it.
      */
     private void confirmCarData(final boolean save) {
-        boolean carData = false;
-        for (String line : LogFile.tail(this, SHARE_LINES)) {
-            if (LogLine.carData(line)) {
-                carData = true;
-                break;
-            }
-        }
+        // Record car data on now may add such lines after this check; otherwise both files, all of what Save copies.
+        boolean carData = Prefs.captureFrames(this) || holdsCarData(LogFile.file(this))
+                || holdsCarData(new java.io.File(LogFile.file(this).getPath() + ".1"));
         if (!carData) {
             if (save) saveLog();
             else shareLog();
@@ -213,6 +209,22 @@ public class LogActivity extends Activity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private static boolean holdsCarData(java.io.File f) {
+        if (!f.exists()) return false;
+        synchronized (LogFile.class) {
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
+                    new java.io.FileInputStream(f), "UTF-8"))) {
+                for (String line = r.readLine(); line != null; line = r.readLine()) {
+                    if (LogLine.carData(line)) return true;
+                }
+                return false;
+            } catch (java.io.IOException e) {
+                // Unreadable: warn rather than let it out unchecked.
+                return true;
+            }
+        }
     }
 
     private void shareLog() {

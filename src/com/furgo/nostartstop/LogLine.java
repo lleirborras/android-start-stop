@@ -20,9 +20,12 @@ final class LogLine {
         return lower.contains("fail") || lower.contains("unavailable") || lower.contains("error");
     }
 
-    /** Whether a log line is raw car data from Record car data: frames, the unit identity, engine readings. */
+    /**
+     * Whether a log line is raw car data, written only with Record car data on: frames, the unit identity, engine and
+     * battery readings. The status and function lines are always logged and hold only the stop-start settings.
+     */
     static boolean carData(String line) {
         String t = text(line);
-        return t.matches("[0-9:]{8} {2}(frame |unit id |unit config |engine rpm=).*");
+        return t.matches("[0-9:]{8} {2}(frame |unit id |unit config |engine rpm=|battery ).*");
     }
 }
