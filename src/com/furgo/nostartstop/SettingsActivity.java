@@ -53,6 +53,7 @@ public class SettingsActivity extends Activity {
     private Toggle withoutAdbSwitch;
     private Toggle engineGuessSwitch;
     private AlertDialog startDialog;
+    private TextView logSub;   // the diagnostics line in builds that can share diagnostics
 
     private LinearLayout updateCard;
     private TextView updateView;
@@ -66,6 +67,13 @@ public class SettingsActivity extends Activity {
         @Override
         public void run() {
             showIdleUpdate();
+        }
+    };
+
+    private final Runnable shareChanged = new Runnable() {
+        @Override
+        public void run() {
+            renderLogSub();
         }
     };
 
@@ -98,11 +106,15 @@ public class SettingsActivity extends Activity {
         renderSwitches();
         UpdateJob.onResult = jobDone;
         showStoredUpdate();
+        Telemetry.onChange = shareChanged;
+        Telemetry.refresh(this);
+        renderLogSub();
     }
 
     @Override
     protected void onPause() {
         if (UpdateJob.onResult == jobDone) UpdateJob.onResult = null;
+        if (Telemetry.onChange == shareChanged) Telemetry.onChange = null;
         super.onPause();
     }
 
@@ -193,6 +205,12 @@ public class SettingsActivity extends Activity {
                 });
 
         section(second, "DATA");
+        logSub = linkCard(second, "Show log", "What the app saw and did.", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(SettingsActivity.this, LogActivity.class));
+            }
+        });
         if (Telemetry.configured()) {
             telemetrySwitch = addSetting(second, "Share diagnostics",
                     "Sends this app's log to the developer.",
@@ -248,6 +266,7 @@ public class SettingsActivity extends Activity {
                             if (isFinishing()) return;
                             setContentView(build());
                             renderSwitches();
+                            renderLogSub();
                         }
                     });
                 }
@@ -522,6 +541,11 @@ public class SettingsActivity extends Activity {
         UpdateJob.schedule(this, false);
         Telemetry.refresh(this);
         renderSwitches();
+        renderLogSub();
+    }
+
+    private void renderLogSub() {
+        if (Telemetry.configured()) logSub.setText(ShareLine.now(this).text);
     }
 
     private void toggleWithoutAdb() {
@@ -571,6 +595,30 @@ public class SettingsActivity extends Activity {
         cardLp.topMargin = dp(8);
         column.addView(card, cardLp);
         return title;
+    }
+
+    /** A tappable card that opens another screen, with a chevron. Returns its sub-line. */
+    private TextView linkCard(LinearLayout column, String title, String hint, View.OnClickListener onClick) {
+        LinearLayout card = new LinearLayout(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(20), dp(12), dp(20), dp(12));
+        card.setBackgroundDrawable(pressable(CARD, NEUTRAL, 1));
+        card.setClickable(true);
+        card.setMinimumHeight(dp(72));
+        card.setOnClickListener(onClick);
+        LinearLayout label = new LinearLayout(this);
+        label.setOrientation(LinearLayout.VERTICAL);
+        label.addView(text(title, 18, TEXT, true));
+        TextView sub = text(hint, 16, MUTED, false);
+        label.addView(sub);
+        card.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams chevronLp = new LinearLayout.LayoutParams(-2, -2);
+        chevronLp.leftMargin = dp(12);
+        card.addView(text("\u203A", 28, TEXT, true), chevronLp);
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
+        cardLp.topMargin = dp(8);
+        column.addView(card, cardLp);
+        return sub;
     }
 
     /** Adds a tappable setting card with a drawn switch to the column and returns the switch. */
