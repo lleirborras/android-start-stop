@@ -451,7 +451,10 @@ public class MainActivity extends Activity implements CanBox.Listener {
     }
 
     private void stopAnimations() {
-        if (ring != null) ring.stop();
+        if (ring != null) {
+            ring.cancelHold();
+            ring.stop();
+        }
         if (pendingBar != null) pendingBar.run(false);
         if (shake != null) shake.end();
         shake = null;
@@ -519,6 +522,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        // A dialog or an overlay took the screen: a hold on the ring must not go on behind it.
+        if (!hasFocus && ring != null) ring.cancelHold();
         if (!hasFocus || !setupPending) return;
         setupPending = false;
         if (!Prefs.firstRunDone(this) || CanBox.setupDecision(this) == CarSetup.ASK) openSetup();
@@ -728,22 +733,25 @@ public class MainActivity extends Activity implements CanBox.Listener {
         String hint = Feedback.hint(assumed, reported != null, sent, usable, followed, canFollow);
         String line = time != null || covered ? "" : f.text;
         boolean isHint = false;
+        String status;
         if (autoNote != null && note == null && !bootBusy) {
-            statusLine.setText(autoNote);
+            status = autoNote;
             statusLine.setTextColor(ACCENT);
         } else if (!line.isEmpty()) {
-            statusLine.setText(line);
+            status = line;
             if (f.color != Feedback.KEEP) {
                 statusLine.setTextColor(f.color == Feedback.WARN ? WARN : f.color == Feedback.MUTED ? MUTED : resultColor);
             }
         } else if (link == LINK_WAITING && !down) {
-            statusLine.setText("Connecting…");
+            status = "Connecting…";
             statusLine.setTextColor(MUTED);
         } else {
-            statusLine.setText(hint);
+            status = hint;
             statusLine.setTextColor(REASON);
             isHint = true;
         }
+        // A live region: the same text set again must not be read out again.
+        if (!status.contentEquals(statusLine.getText())) statusLine.setText(status);
         statusLine.setVisibility(p != null && isHint ? View.GONE : View.VISIBLE);
         pendingBar.run(manual.phase() == ManualSwitch.AWAIT_FRAME || manual.phase() == ManualSwitch.AWAIT_ECHO);
 

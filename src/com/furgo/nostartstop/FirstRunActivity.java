@@ -179,6 +179,21 @@ public class FirstRunActivity extends Activity {
         }
         root.addView(Ui.line(this), new LinearLayout.LayoutParams(-1, 1));
         root.addView(buttons(side), new LinearLayout.LayoutParams(-1, -2));
+        // The window's real width decides: split screen does not always come with a new configuration.
+        root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (r > l && (r - l < dp(Ui.NARROW_DP)) != narrow) {
+                    narrow = !narrow;
+                    v.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isFinishing()) show();
+                        }
+                    });
+                }
+            }
+        });
         return root;
     }
 
@@ -321,8 +336,9 @@ public class FirstRunActivity extends Activity {
             });
             bar.addView(skip, new LinearLayout.LayoutParams(-2, dp(56)));
         }
-        if (s != FirstRun.DIAGNOSTICS) {
-            boolean can = FirstRun.canNext(s, carConfirmed(), Prefs.telemetryAnswered(this));
+        boolean can = FirstRun.canNext(s, carConfirmed(), Prefs.telemetryAnswered(this));
+        // On the diagnostics step the two answers move on; Next only once it is answered, on the way back.
+        if (s != FirstRun.DIAGNOSTICS || can) {
             TextView next = button(s == FirstRun.DONE ? "Done" : "Next", can);
             next.setEnabled(can);
             if (!can) next.setTextColor(Ui.DISABLED_TEXT);

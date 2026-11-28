@@ -226,6 +226,11 @@ final class StateRing extends View {
         });
     }
 
+    /** Drops a hold in progress, so nothing is sent once the screen is left. */
+    void cancelHold() {
+        endHold();
+    }
+
     private void endHold() {
         removeCallbacks(held);
         if (!holding && hold == 0) return;
