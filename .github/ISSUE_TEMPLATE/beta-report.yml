@@ -75,5 +75,5 @@ body:
     attributes:
       label: Log
       description: |
-        The last lines from Android/data/com.furgo.nostartstop/files/nostartstop.log (copy it with the head unit's file manager). The lines starting with "app opened", "beta:", "status" and "sent" matter most.
+        The last lines of the log: in the app, Settings → Show log, then Share (or Save to Download and copy the file from Download). The lines starting with "app opened", "beta:", "status" and "sent" matter most.
       render: text

@@ -243,21 +243,14 @@ The switch only appears in builds made with a PostHog key. Release builds get it
 **Show log** in **Settings** opens the Log screen: the last 200 lines of this file, with the time but not the date, the newest at the bottom. It reads the file again every 2 seconds and follows new lines while you are at the bottom. Lines about a failure or an error are amber. Two buttons next to **Close** take it off the head unit, and nothing leaves without a tap on one of them:
 
 - **Share** hands the newest 2000 lines (at most about 400 KB, the newest kept) as plain text to an app you pick, for example a mail or messaging app, with the subject `No Start-Stop log <version>`.
-- **Save to Download** (Android 10 and later, **Save** in split screen) writes the whole log, the older `nostartstop.log.1` first when it exists, to `Download/nostartstop-<yyyyMMdd-HHmm>.log` on the head unit's storage, and says where. It needs no storage permission. Older Android versions do not show it: copy the file below instead.
+- **Save to Download** (Android 10 and later, **Save** in split screen) writes the whole log, the older `nostartstop.log.1` first when it exists, to `Download/nostartstop-<yyyyMMdd-HHmm>.log` on the head unit's storage, and says where. It needs no storage permission. Older Android versions do not show it: use **Share** there.
 
-The app writes every line, from the screen and from its background services, to a text file:
+The app writes every line, from the screen and from its background services, to `nostartstop.log` in its private storage, where other apps and the head unit's file manager cannot read it: with **Record car data** on it may hold vehicle details. When it passes 512 KB it is renamed to `nostartstop.log.1` and a new file is started. Versions before this one kept it in `Android/data/com.furgo.nostartstop/files/`; the first start of this version moves it into private storage and deletes the old copy.
 
-```
-Android/data/com.furgo.nostartstop/files/nostartstop.log
-```
+The only ways out are the Log screen's buttons:
 
-on the head unit's internal storage (full path `/storage/emulated/0/Android/data/com.furgo.nostartstop/files/nostartstop.log`). When it passes 512 KB it is renamed to `nostartstop.log.1` and a new file is started.
-
-To copy it without adb and without the Log screen's buttons:
-
-1. Plug a pendrive into the head unit.
-2. Open the head unit's file manager and go to internal storage, then `Android/data/com.furgo.nostartstop/files/`.
-3. Copy `nostartstop.log` to the pendrive.
+1. Open **Settings** → **Show log**.
+2. Tap **Save to Download** (Android 10 and later), then copy `Download/nostartstop-….log` to a pendrive with the head unit's file manager; or tap **Share** and pick a mail or messaging app.
 
 Each line has a date and time. Lines to look for:
 
@@ -276,7 +269,7 @@ Each line has a date and time. Lines to look for:
 - `screen off, up … s` / `screen on, up … s`, `network up (…)` / `network down`: while the app is open, at most 50 network lines each time the app starts.
 - `shutdown, up … s`: the head unit shut down cleanly. Android 9 and later only tell the app while it is running (open or in the background), so on those a missing line does not prove a power cut.
 
-With adb the same file is at `adb pull /sdcard/Android/data/com.furgo.nostartstop/files/nostartstop.log`.
+adb cannot pull the private file from a release build: use **Save to Download**, then `adb pull /sdcard/Download/nostartstop-….log`.
 
 ## How it works
 

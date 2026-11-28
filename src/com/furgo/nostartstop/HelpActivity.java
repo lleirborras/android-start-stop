@@ -234,9 +234,8 @@ public class HelpActivity extends Activity {
         item(card, "Beta: guess the engine start", "Beta builds only, off by default. For an FYT or Microntek "
                 + "CAN box where the head unit gives no engine speed: the engine is taken as running 15 s after "
                 + "ignition on. A switch sent before the engine runs is undone by the start.");
-        item(card, "The file", "Android/data/com.furgo.nostartstop/files/nostartstop.log on the head unit's "
-                + "internal storage. Copy it to a pendrive with the head unit's file manager, or use Save to "
-                + "Download first.");
+        item(card, "The file", "Kept in the app's private storage, which other apps and the file manager cannot "
+                + "read. Use Share, or Save to Download and then copy that file to a pendrive.");
     }
 
     private void updates(LinearLayout column) {
