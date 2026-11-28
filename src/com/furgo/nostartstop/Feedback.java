@@ -59,7 +59,7 @@ final class Feedback {
         } else if (result.isEmpty() && carUnsupported) {
             return new Feedback("This car or CAN box is not supported. Nothing sent.", MUTED);
         } else if (result.isEmpty() && linkDown) {
-            return new Feedback("This head unit did not let the app reach the car.", MUTED, false, true);
+            return new Feedback(LINK_REASON, MUTED, false, true);
         } else if (result.isEmpty() && bootSwitchFailed) {
             return new Feedback("Automatic switch failed. Tap to switch.", WARN);
         } else if (result.isEmpty() && lastSwitchAt != 0) {
@@ -73,6 +73,9 @@ final class Feedback {
     static String sent(long wallMs) {
         return "Sent at " + clock(wallMs);
     }
+
+    /** Why a tap sends nothing while the link is down; also the caption of the wrong-state panel. */
+    static final String LINK_REASON = "This head unit did not let the app reach the car.";
 
     private static final String NOT_FOLLOWED = "Not followed while Switch off at engine start is off.";
 
