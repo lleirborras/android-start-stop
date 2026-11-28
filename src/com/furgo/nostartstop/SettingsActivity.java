@@ -386,35 +386,8 @@ public class SettingsActivity extends Activity {
 
     /** Explains the notification access the background start needs, then opens Android's screen for it. */
     private void onStartTap() {
-        if (!StartListener.available(this)) {
-            Toast.makeText(this, "This head unit does not allow a background start.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        boolean on = StartListener.enabled(this);
-        startDialog = new AlertDialog.Builder(this)
-                .setTitle(on ? "Background start is on" : "Start with the head unit?")
-                .setMessage("Android can start this app in the background when the head unit powers on or wakes, "
-                        + "so Switch off at engine start also works when another app was on screen.\n\n"
-                        + "It uses Android's notification access, because Android starts apps that have it. "
-                        + "This app does not read any notification.\n\n"
-                        + (on ? "To turn it off, switch off No Start-Stop on the next screen."
-                        : "On the next screen, switch on No Start-Stop."))
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Open settings", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        try {
-                            startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
-                            log("background start: opened notification access settings");
-                        } catch (RuntimeException e) {
-                            log("background start: no notification access settings: " + e);
-                            Toast.makeText(SettingsActivity.this, "This head unit has no notification access screen.",
-                                    Toast.LENGTH_LONG).show();
-                        }
-                    }
-                })
-                .show();
-        startDialog.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
+        if (startDialog != null) startDialog.dismiss();
+        startDialog = BackgroundStart.ask(this);
     }
 
     private void onUpdateClick() {

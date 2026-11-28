@@ -17,7 +17,7 @@ find test -name '*.java' -exec javac -Xlint:all -Werror -d "$out" \
     src/com/furgo/nostartstop/CarProfile.java src/com/furgo/nostartstop/CarSetup.java \
     src/com/furgo/nostartstop/Detection.java src/com/furgo/nostartstop/SendGate.java \
     src/com/furgo/nostartstop/ListenerLog.java src/com/furgo/nostartstop/DownloadUrl.java src/com/furgo/nostartstop/LogMigration.java src/com/furgo/nostartstop/LogLine.java \
-    src/com/furgo/nostartstop/Problem.java {} +
+    src/com/furgo/nostartstop/Problem.java src/com/furgo/nostartstop/FirstRun.java {} +
 java -cp "$out" com.furgo.nostartstop.ProtocolTest
 java -cp "$out" com.furgo.nostartstop.OtherUnitsTest
 java -cp "$out" com.furgo.nostartstop.CarProfileTest
@@ -30,6 +30,7 @@ java -cp "$out" com.furgo.nostartstop.AutoSwitchTest
 java -cp "$out" com.furgo.nostartstop.ManualSwitchTest
 java -cp "$out" com.furgo.nostartstop.FeedbackTest
 java -cp "$out" com.furgo.nostartstop.ProblemTest
+java -cp "$out" com.furgo.nostartstop.FirstRunTest
 java -cp "$out" com.furgo.nostartstop.ShareStatusTest
 java -cp "$out" com.furgo.nostartstop.PowerWatchTest
 java -cp "$out" com.furgo.nostartstop.AssumedStateTest

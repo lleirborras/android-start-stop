@@ -49,6 +49,14 @@ public class MainActivity extends Activity implements CanBox.Listener {
 
     private static final int LINK_WAITING = 0, LINK_LIVE = 1, LINK_DOWN = -1;
 
+    /** The diagnostics question, word for word in the first start and in the fallback dialog. */
+    static final String CONSENT_TITLE = "Share the app's log with the developer?";
+    static final String CONSENT_TEXT = "Send this app's log to the developer? Each line includes the app version, "
+            + "Android version, head unit model and a random ID. The log holds the commands "
+            + "sent to the car and the car's replies. With Record car data on, it also holds raw "
+            + "car data that may include vehicle details.\n\n"
+            + "You can change this later with Share diagnostics in Settings.";
+
     private final Handler handler = new Handler();
 
     private CanBox box;
@@ -260,6 +268,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         density = getResources().getDisplayMetrics().density;
+        // Decided before anything can confirm a car: an install with a confirmed car skips the first start.
+        Prefs.firstRunDone(this);
         box = new CanBox(this, this);
         narrow = getResources().getConfiguration().screenWidthDp < Ui.NARROW_DP;
         setContentView(buildUi());
@@ -320,7 +330,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         handler.postDelayed(requery, REQUERY_MS);
         askAboutDiagnostics();
         // Once per return to the app: backing out of the setup must not open it again at once.
-        boolean askSetup = !fromOwnScreen && CanBox.setupDecision(this) == CarSetup.ASK;
+        boolean askSetup = !fromOwnScreen
+                && (!Prefs.firstRunDone(this) || CanBox.setupDecision(this) == CarSetup.ASK);
         fromOwnScreen = false;
         // Opened once this screen has the focus: a main screen recreated at launch resumes twice, and only the one
         // that is shown gets the focus.
@@ -509,7 +520,12 @@ public class MainActivity extends Activity implements CanBox.Listener {
         super.onWindowFocusChanged(hasFocus);
         if (!hasFocus || !setupPending) return;
         setupPending = false;
-        if (CanBox.setupDecision(this) == CarSetup.ASK) openOwn(SetupActivity.class);
+        if (!Prefs.firstRunDone(this) || CanBox.setupDecision(this) == CarSetup.ASK) openSetup();
+    }
+
+    /** The first start until it is done, the car setup after that. */
+    private void openSetup() {
+        openOwn(Prefs.firstRunDone(this) ? SetupActivity.class : FirstRunActivity.class);
     }
 
     private void openOwn(Class<? extends Activity> screen) {
@@ -528,7 +544,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         if (p.fix == Problem.FIX_SEND) {
             onSwitchTap();
         } else if (p.fix == Problem.FIX_SETUP) {
-            openOwn(SetupActivity.class);
+            openSetup();
         } else if (p.fix == Problem.FIX_CHANGE_BOX) {
             openOwn(new Intent(this, SetupActivity.class).putExtra(SetupActivity.EXTRA_CHANGE, true));
         } else if (p.fix == Problem.FIX_WITHOUT_ADB) {
@@ -549,17 +565,17 @@ public class MainActivity extends Activity implements CanBox.Listener {
         openOwn(new Intent(this, HelpActivity.class).putExtra(HelpActivity.EXTRA_SECTION, section));
     }
 
-    /** Asked once, on the first launch of a build that can share diagnostics. Nothing is sent before an answer. */
+    /**
+     * The first start asks this; the dialog only catches an answer it did not get, in a build that can share
+     * diagnostics. Nothing is sent before an answer.
+     */
     private void askAboutDiagnostics() {
-        if (!Telemetry.configured() || Prefs.telemetryAnswered(this) || askingAboutDiagnostics) return;
+        if (!FirstRun.askDiagnostics(Prefs.firstRunDone(this), Telemetry.configured(), Prefs.telemetryAnswered(this))
+                || askingAboutDiagnostics) return;
         askingAboutDiagnostics = true;
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Share the app's log with the developer?")
-                .setMessage("Send this app's log to the developer? Each line includes the app version, "
-                        + "Android version, head unit model and a random ID. The log holds the commands "
-                        + "sent to the car and the car's replies. With Record car data on, it also holds raw "
-                        + "car data that may include vehicle details.\n\n"
-                        + "You can change this later with Share diagnostics in Settings.")
+                .setTitle(CONSENT_TITLE)
+                .setMessage(CONSENT_TEXT)
                 .setCancelable(false)
                 .setPositiveButton("Share", new DialogInterface.OnClickListener() {
                     @Override
@@ -581,17 +597,22 @@ public class MainActivity extends Activity implements CanBox.Listener {
     }
 
     private void setTelemetry(boolean on) {
-        Prefs.setTelemetry(this, on);
-        if (on) {
-            onLog("diagnostics sharing on");
-        } else {
-            onLog("diagnostics sharing off");
-            Telemetry.clear(this);
-        }
-        UpdateJob.schedule(this, false);
+        applyTelemetry(this, on);
         renderBoot();
-        Telemetry.refresh(this);
         renderFooter();
+    }
+
+    /** The answer to the diagnostics question, from the dialog or the first start. */
+    static void applyTelemetry(Context c, boolean on) {
+        Prefs.setTelemetry(c, on);
+        if (on) {
+            LogFile.append(c, "diagnostics sharing on");
+        } else {
+            LogFile.append(c, "diagnostics sharing off");
+            Telemetry.clear(c);
+        }
+        UpdateJob.schedule(c, false);
+        Telemetry.refresh(c);
     }
 
     /** Only a failed diagnostics send shows on this screen; the Log screen in Settings shows the rest. */
@@ -1170,7 +1191,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         linkBox.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if (CanBox.setupDecision(MainActivity.this) == CarSetup.ASK) openOwn(SetupActivity.class);
+                if (CanBox.setupDecision(MainActivity.this) == CarSetup.ASK) openSetup();
             }
         });
         header.addView(linkBox, new LinearLayout.LayoutParams(-2, dp(48)));

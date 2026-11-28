@@ -50,6 +50,25 @@ final class Prefs {
     private static boolean bootStored;
     private static long bootSeenAt;
     private static final String INSTALL_ID = "install_id";
+    private static final String FIRST_RUN_DONE = "first_run_done";
+
+    /**
+     * Whether the first-start flow is done. Decided once, the first time it is read: an install that already
+     * confirmed its car counts as done. A car confirmed in the flow before it was left does not.
+     */
+    static synchronized boolean firstRunDone(Context c) {
+        SharedPreferences p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        if (!p.contains(FIRST_RUN_DONE)) {
+            boolean done = FirstRun.initiallyDone(CanBox.setupDecision(c) != CarSetup.ASK);
+            p.edit().putBoolean(FIRST_RUN_DONE, done).apply();
+            return done;
+        }
+        return p.getBoolean(FIRST_RUN_DONE, false);
+    }
+
+    static void setFirstRunDone(Context c) {
+        c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(FIRST_RUN_DONE, true).apply();
+    }
 
     static boolean applyAtBoot(Context c) {
         return c.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(APPLY_AT_BOOT, false);

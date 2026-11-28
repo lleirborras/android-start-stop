@@ -393,6 +393,7 @@ public class SetupActivity extends Activity {
         LogFile.append(this, "car setup: confirmed " + CarSetup.choiceLabel(selected) + " for "
                 + CarSetup.detectionName(detection)
                 + (CarSetup.mismatch(detection, selected) != null ? ", which it does not match" : ""));
+        setResult(RESULT_OK);
         finish();
     }
 
