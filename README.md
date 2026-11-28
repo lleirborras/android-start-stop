@@ -78,7 +78,7 @@ A backlog stored while offline goes out in several requests, and a thin rule abo
 - **Background start**: off by default; in **Settings**, under STARTING, with its On or Off. Tap it to open Android's notification access screen and switch on No Start-Stop there. Android then starts the app in the background when the head unit powers on, and again after the app was stopped, so **Switch off at engine start** can work when another app was on screen: it then sends after the next engine crank it sees. The app reads no notification; see [background start](#background-start).
 - **Switch off at engine start**: off by default. When on, the app sends one switch command each time the car starts. The car turns stop-start on at every engine start, so one switch turns it off. See [how it works and its limits](#switch-off-at-engine-start-how-and-limits).
 - **Record car data**: off by default. When on, the log also records the raw frames the CAN box passes on from the car, engine speed (rpm) and vehicle speed, battery voltage and the head unit's identity and configuration, to help find where the car reports the real stop-start state. This data may include vehicle details (for example the VIN, speed or position), so leave it off unless you are helping with that.
-- **Log**: in **Settings** → **Show log**, the last 200 lines of the log file, newest at the bottom; lines about a failure or an error are amber. The log holds the commands sent, the CAN box status frames, the CAN box function frame, what the automatic switch saw and did (ignition, engine starts, battery voltage), the assumed state, boot, screen, shutdown and network events, and any errors. See [Getting the log off the head unit](#getting-the-log-off-the-head-unit).
+- **Log**: in **Settings** → **Show log**, the last 200 lines of the log file, newest at the bottom; lines about a failure or an error are amber. **Share** and **Save to Download** there take it off the head unit. The log holds the commands sent, the CAN box status frames, the CAN box function frame, what the automatic switch saw and did (ignition, engine starts, battery voltage), the assumed state, boot, screen, shutdown and network events, and any errors. See [Getting the log off the head unit](#getting-the-log-off-the-head-unit).
 - **Check for updates now**: in **Settings**. Downloads and installs the latest release when you ask for it.
 - **Check for updates automatically**: on by default. About once a day, and after a boot once there is a connection, the app checks for a new release and shows a notification. It never installs by itself. See [Updating from the app](#updating-from-the-app).
 - **Beta: reach the car without adb**: off by default. For head units where the log shows `TWUtil unavailable`. Asks Android to stop hiding the vendor class `android.tw.john.TWUtil` from this app, so `adb shell settings put global hidden_api_policy 1` is not needed. Seen working on an Android 14 emulator; not tested on a head unit that needs it. Turning it on tries at once; turning it off takes effect the next time the app starts. A failure is logged as `beta: reach the car without adb failed: …`.
@@ -240,7 +240,10 @@ The switch only appears in builds made with a PostHog key. Release builds get it
 
 ## Getting the log off the head unit
 
-**Show log** in **Settings** opens the Log screen: the last 200 lines of this file, with the time but not the date, the newest at the bottom. It reads the file again every 2 seconds and follows new lines while you are at the bottom. Lines about a failure or an error are amber. It cannot copy or export; to get the log off the head unit, copy the file.
+**Show log** in **Settings** opens the Log screen: the last 200 lines of this file, with the time but not the date, the newest at the bottom. It reads the file again every 2 seconds and follows new lines while you are at the bottom. Lines about a failure or an error are amber. Two buttons next to **Close** take it off the head unit, and nothing leaves without a tap on one of them:
+
+- **Share** hands the newest 2000 lines (at most about 400 KB, the newest kept) as plain text to an app you pick, for example a mail or messaging app, with the subject `No Start-Stop log <version>`.
+- **Save to Download** (Android 10 and later, **Save** in split screen) writes the whole log, the older `nostartstop.log.1` first when it exists, to `Download/nostartstop-<yyyyMMdd-HHmm>.log` on the head unit's storage, and says where. It needs no storage permission. Older Android versions do not show it: copy the file below instead.
 
 The app writes every line, from the screen and from its background services, to a text file:
 
@@ -250,7 +253,7 @@ Android/data/com.furgo.nostartstop/files/nostartstop.log
 
 on the head unit's internal storage (full path `/storage/emulated/0/Android/data/com.furgo.nostartstop/files/nostartstop.log`). When it passes 512 KB it is renamed to `nostartstop.log.1` and a new file is started.
 
-To copy it without adb:
+To copy it without adb and without the Log screen's buttons:
 
 1. Plug a pendrive into the head unit.
 2. Open the head unit's file manager and go to internal storage, then `Android/data/com.furgo.nostartstop/files/`.

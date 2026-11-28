@@ -221,6 +221,10 @@ public class HelpActivity extends Activity {
                 + "state, boot, screen, shutdown and network events, and errors.");
         item(card, "Show log", "In Settings, under DATA. Opens the last 200 lines, the newest at the bottom. It "
                 + "follows new lines while you are at the bottom. Lines about a failure or an error are amber.");
+        item(card, "Share", "On the Log screen. Sends the newest 2000 lines as text to an app you pick. Nothing "
+                + "leaves the head unit without this tap or the next one.");
+        item(card, "Save to Download", "On the Log screen, Android 10 and later. Writes the whole log to "
+                + "Download/nostartstop-<date>-<time>.log on the head unit's storage.");
         item(card, "Record car data", "Off by default. Also logs the raw frames from the car, engine and vehicle "
                 + "speed, battery voltage and the head unit's identity. This may include vehicle details such as "
                 + "the VIN. Leave it off unless you are asked for it.");
@@ -231,7 +235,8 @@ public class HelpActivity extends Activity {
                 + "CAN box where the head unit gives no engine speed: the engine is taken as running 15 s after "
                 + "ignition on. A switch sent before the engine runs is undone by the start.");
         item(card, "The file", "Android/data/com.furgo.nostartstop/files/nostartstop.log on the head unit's "
-                + "internal storage. Copy it to a pendrive with the head unit's file manager.");
+                + "internal storage. Copy it to a pendrive with the head unit's file manager, or use Save to "
+                + "Download first.");
     }
 
     private void updates(LinearLayout column) {
