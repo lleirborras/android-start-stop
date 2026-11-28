@@ -29,6 +29,9 @@ import java.util.Locale;
  * shown and reads the switches again when it comes back, so a switch here only stores and logs.
  */
 public class SettingsActivity extends Activity {
+    /** Names a row to scroll to and flash, for a fix on the main screen. */
+    static final String EXTRA_ROW = "row";
+    static final String ROW_WITHOUT_ADB = "without_adb", ROW_BACKGROUND_START = "background_start";
     private static final int BG = 0xFF0B0E13;
     private static final int CARD = 0xFF151A22;
     private static final int CARD_EDGE = 0xFF232A35;

@@ -19,6 +19,8 @@ import java.util.Locale;
 
 /** What the controls and the status lines of the main screen mean. Text only, readable with no network. */
 public class HelpActivity extends Activity {
+    /** A {@link Problem} Help section to scroll to. */
+    static final String EXTRA_SECTION = "section";
     private static final int BG = 0xFF0B0E13;
     private static final int CARD = 0xFF151A22;
     private static final int CARD_EDGE = 0xFF232A35;
