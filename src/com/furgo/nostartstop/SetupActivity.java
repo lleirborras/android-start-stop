@@ -2,6 +2,7 @@ package com.furgo.nostartstop;
 
 import android.app.Activity;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
@@ -30,6 +31,7 @@ public class SetupActivity extends Activity {
     private static final int CHOICE_EDGE = 0xFF2A3140;
     private static final int TEXT = 0xFFEAEFF5;
     private static final int MUTED = 0xFF8792A2;
+    private static final int SOFT_TEXT = 0xFFC9CFDB;
     private static final int ACCENT = 0xFF35D6A0;
     private static final int WARN = 0xFFFFB02E;
     private static final int PRIMARY = 0xFF187A5A;
@@ -143,11 +145,18 @@ public class SetupActivity extends Activity {
             }
         });
 
-        banner = text("", narrow ? 16 : 15, TEXT, false);
+        banner = text("", narrow ? 16 : 18, narrow ? TEXT : SOFT_TEXT, false);
         banner.setLineSpacing(0, 1.1f);
         banner.setGravity(Gravity.CENTER_VERTICAL);
         banner.setPadding(dp(16), dp(8), dp(16), dp(8));
-        banner.setBackgroundDrawable(shape(CARD, 16, 1, WARN));
+        if (narrow) {
+            banner.setBackgroundDrawable(shape(CARD, 16, 1, WARN));
+        } else {
+            // Plain text with an amber rule on its left: only "Use anyway" beside it is a button.
+            LayerDrawable rule = new LayerDrawable(new Drawable[]{new ColorDrawable(WARN), new ColorDrawable(BG)});
+            rule.setLayerInset(1, dp(3), 0, 0, 0);
+            banner.setBackgroundDrawable(rule);
+        }
         LinearLayout.LayoutParams bannerLp = new LinearLayout.LayoutParams(-1, -2);
         bannerLp.leftMargin = side;
         bannerLp.rightMargin = side;
@@ -173,7 +182,7 @@ public class SetupActivity extends Activity {
             buttons.addView(banner, inBar);
         }
         buttons.addView(confirm, new LinearLayout.LayoutParams(0, dp(64), 1f));
-        TextView notNow = text(getIntent().getBooleanExtra(EXTRA_CHANGE, false) ? "Cancel" : "Not now", 20, MUTED,
+        TextView notNow = text(getIntent().getBooleanExtra(EXTRA_CHANGE, false) ? "Cancel" : "Not now", 20, SOFT_TEXT,
                 true);
         notNow.setGravity(Gravity.CENTER);
         notNow.setPadding(dp(32), 0, dp(32), 0);

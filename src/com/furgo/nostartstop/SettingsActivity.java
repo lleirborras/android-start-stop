@@ -130,7 +130,7 @@ public class SettingsActivity extends Activity {
     private View build() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(narrow ? 16 : 32), dp(8), dp(narrow ? 16 : 32), dp(16));
+        page.setPadding(dp(narrow ? 16 : 32), dp(8), dp(narrow ? 16 : 32), dp(24));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -196,15 +196,6 @@ public class SettingsActivity extends Activity {
                         toggleAutoUpdate();
                     }
                 });
-        betaSwitch = addSetting(first, "Beta program",
-                "Offers test builds before release. Leaving does not go back: you stay on the beta until the "
-                        + "next stable version.",
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        toggleBetaProgram();
-                    }
-                });
 
         section(second, "DATA");
         logSub = linkCard(second, "Show log", "What the app saw and did.", new View.OnClickListener() {
@@ -233,6 +224,15 @@ public class SettingsActivity extends Activity {
                 });
 
         section(second, "BETA");
+        betaSwitch = addSetting(second, "Beta program",
+                "Offers test builds before release. Leaving does not go back: you stay on the beta until the "
+                        + "next stable version.",
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        toggleBetaProgram();
+                    }
+                });
         withoutAdbSwitch = addSetting(second, "Beta: reach the car without adb",
                 "Try it if the card says NOT CONNECTED.",
                 new View.OnClickListener() {
