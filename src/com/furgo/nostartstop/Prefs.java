@@ -51,6 +51,7 @@ final class Prefs {
     private static long bootSeenAt;
     private static final String INSTALL_ID = "install_id";
     private static final String FIRST_RUN_DONE = "first_run_done";
+    private static final String LANGUAGE = "language";
 
     /**
      * Whether the first-start flow is done. Decided once, the first time it is read: an install used before (a CAN
@@ -398,6 +399,15 @@ final class Prefs {
 
     static void setEngineGuess(Context c, boolean on) {
         prefs(c).edit().putBoolean(ENGINE_GUESS, on).apply();
+    }
+
+    /** The Language setting: a code of {@link Tr#CODES}, or "" for the system's language. */
+    static String language(Context c) {
+        return prefs(c).getString(LANGUAGE, "");
+    }
+
+    static void setLanguage(Context c, String code) {
+        prefs(c).edit().putString(LANGUAGE, code).apply();
     }
 
     /** The FYT head unit has reported an engine speed above 0 once, so it needs no guess. */

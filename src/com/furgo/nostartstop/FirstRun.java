@@ -49,7 +49,7 @@ final class FirstRun {
     }
 
     static String doneText(boolean automatic) {
-        return automatic ? "All set. The app will switch stop-start off at the next engine start."
-                : "All set. Tap Switch stop-start, or hold the symbol, to switch it.";
+        return automatic ? Tr.t("All set. The app will switch stop-start off at the next engine start.")
+                : Tr.t("All set. Tap Switch stop-start, or hold the symbol, to switch it.");
     }
 }

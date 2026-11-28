@@ -115,26 +115,26 @@ public class LogActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setMinimumHeight(dp(64));
-        TextView title = Ui.text(this, "LOG", 20, TEXT, Ui.medium());
+        TextView title = Ui.text(this, Tr.t("LOG"), 20, TEXT, Ui.medium());
         title.setLetterSpacing(0.12f);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         boolean narrow = getResources().getConfiguration().screenWidthDp < 900;
         // Nothing leaves the head unit without one of these taps.
-        headerButton(header, "Share", narrow, new View.OnClickListener() {
+        headerButton(header, Tr.t("Share"), narrow, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 confirmCarData(false);
             }
         });
         if (Build.VERSION.SDK_INT >= 29) {
-            headerButton(header, narrow ? "Save" : "Save to Download", narrow, new View.OnClickListener() {
+            headerButton(header, narrow ? Tr.t("Save") : Tr.t("Save to Download"), narrow, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     confirmCarData(true);
                 }
             });
         }
-        headerButton(header, "Close", narrow, new View.OnClickListener() {
+        headerButton(header, Tr.t("Close"), narrow, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
@@ -161,7 +161,7 @@ public class LogActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(Ui.line(this), new LinearLayout.LayoutParams(-1, 1));
 
-        TextView path = Ui.body(this, "Kept in the app's private storage. Use Share or Save to Download.", 14, MUTED);
+        TextView path = Ui.body(this, Tr.t("Kept in the app's private storage. Use Share or Save to Download."), 14, MUTED);
         LinearLayout.LayoutParams pathLp = new LinearLayout.LayoutParams(-1, -2);
         pathLp.topMargin = dp(8);
         root.addView(path, pathLp);
@@ -196,18 +196,18 @@ public class LogActivity extends Activity {
             return;
         }
         android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-                .setTitle("The log holds raw car data")
-                .setMessage("It was recorded with Record car data and may include vehicle details such as the VIN."
-                        + (save ? " The app's own log is private, but the copy in Download can be read by other apps on the "
-                        + "head unit." : ""))
-                .setPositiveButton(save ? "Save anyway" : "Share anyway", new android.content.DialogInterface.OnClickListener() {
+                .setTitle(Tr.t("The log holds raw car data"))
+                .setMessage(Tr.t("It was recorded with Record car data and may include vehicle details such as the VIN.")
+                        + (save ? " " + Tr.t("The app's own log is private, but the copy in Download can be read by other "
+                        + "apps on the head unit.") : ""))
+                .setPositiveButton(save ? Tr.t("Save anyway") : Tr.t("Share anyway"), new android.content.DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(android.content.DialogInterface d, int which) {
                         if (save) saveLog();
                         else shareLog();
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(Tr.t("Cancel"), null)
                 .show();
         // An overlay from another app must not be able to answer it.
         dialog.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
@@ -241,9 +241,9 @@ public class LogActivity extends Activity {
         send.putExtra(Intent.EXTRA_SUBJECT, "No Start-Stop log " + Version.label(MainActivity.versionName(this)));
         send.putExtra(Intent.EXTRA_TEXT, sb.toString());
         try {
-            startActivity(Intent.createChooser(send, "Share the log"));
+            startActivity(Intent.createChooser(send, Tr.t("Share the log")));
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "No app on this head unit can receive it.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, Tr.t("No app on this head unit can receive it."), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -281,7 +281,7 @@ public class LogActivity extends Activity {
                     ContentValues done = new ContentValues();
                     done.put(MediaStore.MediaColumns.IS_PENDING, 0);
                     resolver.update(uri, done, null, null);
-                    message = "Saved to Download/" + savedName(resolver, uri, name);
+                    message = Tr.t("Saved to Download/{0}", savedName(resolver, uri, name));
                 } catch (Exception e) {
                     if (uri != null) {
                         try {
@@ -290,7 +290,7 @@ public class LogActivity extends Activity {
                             // The failure below is what the user needs to see.
                         }
                     }
-                    message = "Could not save the log: " + (e.getMessage() != null ? e.getMessage() : e.toString());
+                    message = Tr.t("Could not save the log: {0}", e.getMessage() != null ? e.getMessage() : e.toString());
                 }
                 final String shownMessage = message;
                 handler.post(new Runnable() {

@@ -163,21 +163,21 @@ final class CarSetup {
 
     /** The title of a choice's card on the setup screen and in the settings. */
     static String choiceTitle(String choice) {
-        if (PSA_RAISE.equals(choice)) return "PSA, Raise CAN box";
-        if (FYT_PSA.equals(choice)) return "PSA, Raise box on FYT";
-        if (MICRONTEK_PSA.equals(choice)) return "PSA, Raise box on Microntek";
-        if (NOT_LISTED.equals(choice)) return "My car is not listed";
+        if (PSA_RAISE.equals(choice)) return Tr.t("PSA, Raise CAN box");
+        if (FYT_PSA.equals(choice)) return Tr.t("PSA, Raise box on FYT");
+        if (MICRONTEK_PSA.equals(choice)) return Tr.t("PSA, Raise box on Microntek");
+        if (NOT_LISTED.equals(choice)) return Tr.t("My car is not listed");
         CarProfile p = driven(profileCode(choice));
-        return p == null ? "Unknown choice" : "Profile " + p.code + ": " + p.name;
+        return p == null ? Tr.t("Unknown choice") : Tr.t("Profile {0}: {1}", p.code, p.name);
     }
 
     /** The line under {@link #choiceTitle}. */
     static String choiceSub(String choice) {
-        if (PSA_RAISE.equals(choice)) return "Tested on a Citroën Jumpy";
-        if (FYT_PSA.equals(choice)) return "FYT head unit (Teyes, Joying…)";
-        if (MICRONTEK_PSA.equals(choice)) return "Microntek head unit (Dasaita, Xtrons…)";
-        if (NOT_LISTED.equals(choice)) return "Nothing is sent to the car.";
-        return driven(profileCode(choice)) == null ? "" : "Topway head unit";
+        if (PSA_RAISE.equals(choice)) return Tr.t("Tested on a Citroën Jumpy");
+        if (FYT_PSA.equals(choice)) return Tr.t("FYT head unit (Teyes, Joying…)");
+        if (MICRONTEK_PSA.equals(choice)) return Tr.t("Microntek head unit (Dasaita, Xtrons…)");
+        if (NOT_LISTED.equals(choice)) return Tr.t("Nothing is sent to the car.");
+        return driven(profileCode(choice)) == null ? "" : Tr.t("Topway head unit");
     }
 
     /**
@@ -204,30 +204,51 @@ final class CarSetup {
 
     /** The text of the setup screen's Confirm button; warning is the mismatch of the selected choice. */
     static String confirmLabel(String selected, String warning) {
-        if (selected == null) return "Choose a CAN box";
-        if (warning != null) return "Use anyway";
-        return NOT_LISTED.equals(selected) ? "Confirm: send nothing" : "Confirm";
+        if (selected == null) return Tr.t("Choose a CAN box");
+        if (warning != null) return Tr.t("Use anyway");
+        return NOT_LISTED.equals(selected) ? Tr.t("Confirm: send nothing") : Tr.t("Confirm");
     }
 
     /** For the setup screen. */
     static String detectionLabel(String detection) {
-        if (FYT.equals(detection)) return "This looks like an FYT head unit (Teyes, Joying and others).";
-        if (MICRONTEK.equals(detection)) return "This looks like a Microntek head unit (Dasaita, Xtrons and others).";
-        if (BOTH.equals(detection)) return "This head unit has both FYT and Microntek CAN services.";
+        if (FYT.equals(detection)) return Tr.t("This looks like an FYT head unit (Teyes, Joying and others).");
+        if (MICRONTEK.equals(detection)) return Tr.t("This looks like a Microntek head unit (Dasaita, Xtrons and others).");
+        if (BOTH.equals(detection)) return Tr.t("This head unit has both FYT and Microntek CAN services.");
         String code = detectedCode(detection);
-        if (code == null) return "The head unit does not say which car it is set up for.";
+        if (code == null) return Tr.t("The head unit does not say which car it is set up for.");
         CarProfile p = CarProfile.of(code);
-        if (p == null) return "The head unit is set up for profile " + code + ", which the app does not know.";
-        return "The head unit is set up for profile " + code + ": " + p.name + ".";
+        if (p == null) return Tr.t("The head unit is set up for profile {0}, which the app does not know.", code);
+        return Tr.t("The head unit is set up for profile {0}: {1}.", code, p.name);
     }
 
-    /** Short, for the log and the settings. */
+    /** Short, for the log. */
     static String detectionName(String detection) {
         if (FYT.equals(detection)) return "an FYT head unit";
         if (MICRONTEK.equals(detection)) return "a Microntek head unit";
         if (BOTH.equals(detection)) return "both FYT and Microntek";
         String code = detectedCode(detection);
         return code == null ? "no profile" : "profile " + code;
+    }
+
+    /** {@link #detectionName} for the screen, in the chosen language. */
+    static String detectionShown(String detection) {
+        if (FYT.equals(detection)) return Tr.t("an FYT head unit");
+        if (MICRONTEK.equals(detection)) return Tr.t("a Microntek head unit");
+        if (BOTH.equals(detection)) return Tr.t("both FYT and Microntek");
+        String code = detectedCode(detection);
+        return code == null ? Tr.t("no profile") : Tr.t("profile {0}", code);
+    }
+
+    /** {@link #why} for the screen, in the chosen language; also null while the choice was never confirmed. */
+    static String whyShown(String detection, String choice, String confirmedDetection, boolean beta) {
+        int d = decide(detection, choice, confirmedDetection, beta);
+        if (d == SEND || choice == null || confirmedDetection == null) return null;
+        if (d == REFUSE) return Tr.t("the car is not listed");
+        if (!confirmedDetection.equals(detection)) {
+            return Tr.t("the head unit changed from {0} to {1} since it was confirmed",
+                    detectionShown(confirmedDetection), detectionShown(detection));
+        }
+        return available(choice, true) ? Tr.t("{0} is only in beta builds", choiceTitle(choice)) : null;
     }
 
     /** Why nothing may be sent, for the log, or null when it may. */

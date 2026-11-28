@@ -70,10 +70,10 @@ public class SetupActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setMinimumHeight(dp(56));
-        TextView title = Ui.text(this, "YOUR CAR", narrow ? 16 : 20, TEXT, Ui.medium());
+        TextView title = Ui.text(this, Tr.t("YOUR CAR"), narrow ? 16 : 20, TEXT, Ui.medium());
         title.setLetterSpacing(0.12f);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView close = Ui.text(this, "Close", 16, TEXT, Ui.medium());
+        TextView close = Ui.text(this, Tr.t("Close"), 16, TEXT, Ui.medium());
         close.setGravity(Gravity.CENTER);
         close.setPadding(dp(24), 0, dp(24), dp(Ui.shadowDp()));
         close.setBackgroundDrawable(Ui.neutral(this));
@@ -94,7 +94,7 @@ public class SetupActivity extends Activity {
         String reason = askReason();
         // The 720 px head unit has little height: the reason to ask again replaces the general hint.
         TextView hint = Ui.body(this, reason != null ? reason
-                : "Pick your CAN box. Nothing is sent to the car until you confirm.", 16, reason != null ? WARN : SOFT_TEXT);
+                : Tr.t("Pick your CAN box. Nothing is sent to the car until you confirm."), 16, reason != null ? WARN : SOFT_TEXT);
         hint.setLineSpacing(0, 1.15f);
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(-1, -2);
         hintLp.topMargin = dp(4);
@@ -110,7 +110,7 @@ public class SetupActivity extends Activity {
             // The group of the card that matches the head unit goes first, so that card stays first.
             boolean untestedFirst = CarSetup.beta(choices[0]);
             if (untestedFirst) addUntested(page, untested);
-            addGroup(page, "TESTED");
+            addGroup(page, Tr.t("TESTED"));
             addGrid(page, tested.toArray(new String[0]), 72);
             if (!untestedFirst) addUntested(page, untested);
             LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-1, dp(12));
@@ -165,7 +165,7 @@ public class SetupActivity extends Activity {
             buttons.addView(banner, inBar);
         }
         buttons.addView(confirm, new LinearLayout.LayoutParams(0, dp(64 + Ui.shadowDp()), 1f));
-        TextView notNow = Ui.text(this, getIntent().getBooleanExtra(EXTRA_CHANGE, false) ? "Cancel" : "Not now", 20,
+        TextView notNow = Ui.text(this, getIntent().getBooleanExtra(EXTRA_CHANGE, false) ? Tr.t("Cancel") : Tr.t("Not now"), 20,
                 SOFT_TEXT, Ui.medium());
         notNow.setGravity(Gravity.CENTER);
         notNow.setPadding(dp(32), 0, dp(32), dp(Ui.shadowDp()));
@@ -206,14 +206,13 @@ public class SetupActivity extends Activity {
     private String askReason() {
         String stored = Prefs.setupChoice(this), confirmed = Prefs.setupDetection(this);
         if (CarSetup.decide(detection, stored, confirmed, beta) != CarSetup.ASK) return null;
-        String why = CarSetup.why(detection, stored, confirmed, beta);
-        if (why == null || why.equals("not confirmed")) return null;
-        return "Asking again: " + why + ".";
+        String why = CarSetup.whyShown(detection, stored, confirmed, beta);
+        return why == null ? null : Tr.t("Asking again: {0}.", why);
     }
 
     private void addUntested(LinearLayout page, List<String> untested) {
-        addGroup(page, "BETA · UNTESTED");
-        TextView note = Ui.body(this, "Untested. May do nothing, or something else in the car.", 14, MUTED);
+        addGroup(page, Tr.t("BETA · UNTESTED"));
+        TextView note = Ui.body(this, Tr.t("Untested. May do nothing, or something else in the car."), 14, MUTED);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(2);
         page.addView(note, lp);
@@ -293,7 +292,8 @@ public class SetupActivity extends Activity {
     }
 
     private void addChip(LinearLayout chips, String label, int color, int fill, int edge) {
-        TextView chip = Ui.text(this, label, 12, color, Ui.medium());
+        String shown = Tr.t(label);
+        TextView chip = Ui.text(this, shown, 12, color, Ui.medium());
         chip.setLetterSpacing(0.06f);
         chip.setGravity(Gravity.CENTER);
         chip.setSingleLine(true);
@@ -301,7 +301,7 @@ public class SetupActivity extends Activity {
         chip.setBackgroundDrawable(Ui.chip(this, fill, edge));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(24));
         if (chips.getChildCount() > 0) lp.leftMargin = dp(8);
-        chip.setContentDescription("Tag: " + label.toLowerCase(Locale.ROOT));
+        chip.setContentDescription(Tr.t("Tag: {0}", shown.toLowerCase(Locale.ROOT)));
         chips.addView(chip, lp);
     }
 
@@ -314,17 +314,17 @@ public class SetupActivity extends Activity {
             // Selected: a 2 dp edge and a 6% fill, green, or amber for an untested box.
             cards.get(i).setBackgroundDrawable(!on ? Ui.pressableCard(this)
                     : Ui.card(this, (edge & 0x00FFFFFF) | 0x0F000000, 2, edge));
-            cards.get(i).setContentDescription(CarSetup.choiceTitle(c) + (on ? ", selected" : ", not selected")
-                    + (CarSetup.PSA_RAISE.equals(c) ? ", tested" : CarSetup.beta(c) ? ", untested" : "")
-                    + (CarSetup.matches(detection, c) ? ", matches this head unit" : ""));
+            cards.get(i).setContentDescription(CarSetup.choiceTitle(c) + ". " + (on ? Tr.t("Selected.") : Tr.t("Not selected."))
+                    + (CarSetup.PSA_RAISE.equals(c) ? " " + Tr.t("Tested.") : CarSetup.beta(c) ? " " + Tr.t("Untested.") : "")
+                    + (CarSetup.matches(detection, c) ? " " + Tr.t("Matches this head unit.") : ""));
             dots.get(i).set(on, edge);
         }
         String warning = CarSetup.mismatch(detection, selected);
         banner.setVisibility(warning == null ? View.GONE : View.VISIBLE);
         if (warning != null) {
             // Short: the head unit's setting is in the line at the top, and the height is scarce.
-            banner.setText("Not what this head unit reports (" + CarSetup.detectionName(detection) + "). It may do "
-                    + "nothing, or something else in the car.");
+            banner.setText(Tr.t("Not what this head unit reports ({0}). It may do nothing, or something else in the car.",
+                    CarSetup.detectionShown(detection)));
         }
         if (!narrow) {
             // Beside the warning, "Use anyway" only needs its own width.

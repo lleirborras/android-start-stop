@@ -90,7 +90,7 @@ final class ShareLine {
         if (st.recheckMs >= 0 && live) handler.postDelayed(recheck, st.recheckMs);
         // A failed send is tried again later without a tap: after the backoff with the next log line, and by the
         // background job once there is a network.
-        text.setText(st.dot == ShareStatus.FAILED ? st.text + (st.text.endsWith(".") ? "" : ".") + " Retries by itself." : st.text);
+        text.setText(st.dot == ShareStatus.FAILED ? Tr.t("{0}. Retries by itself.", st.text) : st.text);
         text.setTextColor(st.bright ? TEXT : MUTED);
         if (((LinearLayout.LayoutParams) fill.getLayoutParams()).weight != st.fill) {
             fill.setLayoutParams(new LinearLayout.LayoutParams(0, -1, st.fill));
@@ -101,10 +101,11 @@ final class ShareLine {
         if (st.dot == ShareStatus.RING) d.setStroke(dp(1.5f), OFF_EDGE);
         else d.setColor(st.dot == ShareStatus.FAILED ? WARN : st.dot == ShareStatus.WAITING ? MUTED : ACCENT);
         dot.setBackgroundDrawable(d);
-        String state = st.dot == ShareStatus.RING ? "off" : st.dot == ShareStatus.FAILED ? "failed"
-                : st.dot == ShareStatus.WAITING ? "waiting" : st.pulse ? "sending" : "on";
-        dot.setContentDescription("Diagnostics " + state);
-        view.setContentDescription("Diagnostics " + state + ": " + text.getText());
+        String state = st.dot == ShareStatus.RING ? Tr.t("Diagnostics off") : st.dot == ShareStatus.FAILED
+                ? Tr.t("Diagnostics failed") : st.dot == ShareStatus.WAITING ? Tr.t("Diagnostics waiting")
+                : st.pulse ? Tr.t("Diagnostics sending") : Tr.t("Diagnostics on");
+        dot.setContentDescription(state);
+        view.setContentDescription(state + ": " + text.getText());
         if (!st.pulse || !live) {
             stopPulse();
         } else if (pulse == null) {

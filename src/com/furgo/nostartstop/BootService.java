@@ -191,7 +191,7 @@ public class BootService extends Service implements CanBox.Listener, BootFlow.Sh
         }
         return b.setSmallIcon(android.R.drawable.ic_lock_idle_lock)
                 .setContentTitle("No Start-Stop")
-                .setContentText("Sending stop-start switch")
+                .setContentText(Tr.t("Sending stop-start switch"))
                 .build();
     }
 }

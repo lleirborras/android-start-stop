@@ -50,46 +50,46 @@ final class Problem {
             boolean linkDown, boolean twUtilBlocked, boolean withoutAdbOn, boolean bootSwitchFailed, boolean unknown,
             boolean followed, boolean canFollow) {
         if (!busy && sendFailure != SENT_OR_NONE) {
-            return new Problem(SEND_FAILED, true, "Switch not sent", sendFailure == REFUSED
-                    ? "The head unit refused the command. Check the cluster before you drive on."
-                    : "The car did not answer. Check the cluster before you drive on.", null, "Try again", FIX_SEND,
+            return new Problem(SEND_FAILED, true, Tr.t("Switch not sent"), sendFailure == REFUSED
+                    ? Tr.t("The head unit refused the command. Check the cluster before you drive on.")
+                    : Tr.t("The car did not answer. Check the cluster before you drive on."), null, Tr.t("Try again"), FIX_SEND,
                     null);
         }
         if (setupNeeded) {
-            return new Problem(SETUP, false, "Confirm your car first",
-                    "The app sends nothing until you pick your car's CAN box.", null, "Set up your car", FIX_SETUP,
+            return new Problem(SETUP, false, Tr.t("Confirm your car first"),
+                    Tr.t("The app sends nothing until you pick your car's CAN box."), null, Tr.t("Set up your car"), FIX_SETUP,
                     HELP_CAR);
         }
         if (carUnsupported) {
-            return new Problem(UNSUPPORTED, false, "This car is not supported", notListed
-                    ? "You picked \u201cMy car is not listed\u201d, so the app sends nothing."
-                    : "The CAN box you picked does not fit what this head unit reports, so the app sends nothing.",
-                    null, "Change CAN box", FIX_CHANGE_BOX, HELP_CAR);
+            return new Problem(UNSUPPORTED, false, Tr.t("This car is not supported"), notListed
+                    ? Tr.t("You picked \u201cMy car is not listed\u201d, so the app sends nothing.")
+                    : Tr.t("The CAN box you picked does not fit what this head unit reports, so the app sends nothing."),
+                    null, Tr.t("Change CAN box"), FIX_CHANGE_BOX, HELP_CAR);
         }
         if (linkDown) {
             if (twUtilBlocked && !withoutAdbOn) {
-                return new Problem(NO_LINK, true, "Cannot reach the car",
-                        "This head unit blocks the app from the car. Beta mode can reach it without adb.",
-                        null, "Try Beta: reach the car without adb", FIX_WITHOUT_ADB, HELP_TROUBLE);
+                return new Problem(NO_LINK, true, Tr.t("Cannot reach the car"),
+                        Tr.t("This head unit blocks the app from the car. Beta mode can reach it without adb."),
+                        null, Tr.t("Try Beta: reach the car without adb"), FIX_WITHOUT_ADB, HELP_TROUBLE);
             }
-            return new Problem(NO_LINK, true, "Cannot reach the car", twUtilBlocked
-                    ? "This head unit still blocks the app from the car, with Beta: reach the car without adb on."
-                    : "The app could not open the head unit's link to the car.", null, "Help",
+            return new Problem(NO_LINK, true, Tr.t("Cannot reach the car"), twUtilBlocked
+                    ? Tr.t("This head unit still blocks the app from the car, with Beta: reach the car without adb on.")
+                    : Tr.t("The app could not open the head unit's link to the car."), null, Tr.t("Help"),
                     FIX_HELP, HELP_TROUBLE);
         }
         if (!busy && bootSwitchFailed) {
-            return new Problem(AUTO_FAILED, false, "Automatic switch failed",
-                    "The app could not turn stop-start off at engine start.", null, "Switch now", FIX_SEND,
+            return new Problem(AUTO_FAILED, false, Tr.t("Automatic switch failed"),
+                    Tr.t("The app could not turn stop-start off at engine start."), null, Tr.t("Switch now"), FIX_SEND,
                     HELP_ENGINE);
         }
         if (unknown && !followed) {
-            return new Problem(AUTO_OFF, false, "Automatic switching is off",
-                    "The app will not switch at engine start.", null, "Turn on", FIX_AUTO_ON, HELP_ENGINE);
+            return new Problem(AUTO_OFF, false, Tr.t("Automatic switching is off"),
+                    Tr.t("The app will not switch at engine start."), null, Tr.t("Turn on"), FIX_AUTO_ON, HELP_ENGINE);
         }
         if (unknown && !canFollow) {
-            return new Problem(CANNOT_FOLLOW, false, "Cannot see the ignition",
-                    "The app cannot tell when the engine starts, so it cannot switch by itself.", null,
-                    "Background start", FIX_BACKGROUND_START, HELP_BACKGROUND);
+            return new Problem(CANNOT_FOLLOW, false, Tr.t("Cannot see the ignition"),
+                    Tr.t("The app cannot tell when the engine starts, so it cannot switch by itself."), null,
+                    Tr.t("Background start"), FIX_BACKGROUND_START, HELP_BACKGROUND);
         }
         return null;
     }
