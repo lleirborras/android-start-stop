@@ -344,7 +344,8 @@ public class WatchService extends Service implements CanBox.Listener, CanBox.Pow
     private Notification buildNotification() {
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel("watch", "Engine start watch", NotificationManager.IMPORTANCE_MIN);
+            NotificationChannel ch = new NotificationChannel("watch", Tr.t("Engine start watch"),
+                    NotificationManager.IMPORTANCE_MIN);
             getSystemService(NotificationManager.class).createNotificationChannel(ch);
             b = new Notification.Builder(this, "watch");
         } else {
@@ -352,7 +353,7 @@ public class WatchService extends Service implements CanBox.Listener, CanBox.Pow
         }
         return b.setSmallIcon(android.R.drawable.ic_lock_idle_lock)
                 .setContentTitle("No Start-Stop")
-                .setContentText("Watching for engine start")
+                .setContentText(Tr.t("Watching for engine start"))
                 .build();
     }
 }

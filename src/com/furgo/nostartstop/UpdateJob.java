@@ -197,7 +197,7 @@ public class UpdateJob extends JobService {
         if (nm == null) return;
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Updates", NotificationManager.IMPORTANCE_LOW));
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL, Tr.t("Updates"), NotificationManager.IMPORTANCE_LOW));
             b = new Notification.Builder(app, CHANNEL);
         } else {
             b = new Notification.Builder(app);
@@ -206,8 +206,8 @@ public class UpdateJob extends JobService {
         PendingIntent tap = PendingIntent.getActivity(app, 0, open,
                 Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         b.setSmallIcon(android.R.drawable.stat_sys_download_done)
-                .setContentTitle("Update " + tag + " available")
-                .setContentText("Open No Start-Stop and tap Install " + tag + ".")
+                .setContentTitle(Tr.t("Update {0} available", Version.label(tag)))
+                .setContentText(Tr.t("Open No Start-Stop and tap Install {0}.", Version.label(tag)))
                 .setContentIntent(tap)
                 .setAutoCancel(true);
         nm.notify(NOTIFICATION_ID, b.build());

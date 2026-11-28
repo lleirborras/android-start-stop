@@ -1,14 +1,11 @@
 package com.furgo.nostartstop;
 
 import android.app.Activity;
-import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
-import android.graphics.drawable.StateListDrawable;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.os.Bundle;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -26,21 +23,12 @@ public class SetupActivity extends Activity {
     /** Opened from Settings to change a confirmed choice: "Not now" reads "Cancel". */
     static final String EXTRA_CHANGE = "change";
 
-    private static final int BG = 0xFF0B0E13;
-    private static final int CARD = 0xFF151A22;
-    private static final int CARD_EDGE = 0xFF232A35;
-    private static final int CHOICE_EDGE = 0xFF2A3140;
-    private static final int TEXT = 0xFFEAEFF5;
-    private static final int MUTED = 0xFF8792A2;
-    private static final int SOFT_TEXT = 0xFFC9CFDB;
-    private static final int ACCENT = 0xFF35D6A0;
-    private static final int WARN = 0xFFFFB02E;
-    private static final int PRIMARY = 0xFF187A5A;
-    private static final int PRIMARY_PRESSED = 0xFF1F8F6C;
-    private static final int NEUTRAL = 0xFF1D2430;
-    private static final int NEUTRAL_PRESSED = 0xFF2B3544;
+    private static final int TEXT = Ui.TEXT;
+    private static final int MUTED = Ui.MUTED;
+    private static final int SOFT_TEXT = Ui.REASON;
+    private static final int ACCENT = Ui.ACCENT;
+    private static final int WARN = Ui.WARN;
     private static final int OFF_EDGE = 0xFF5B6678;
-    private static final int NARROW_DP = 900;
 
     private float density;
     private boolean narrow;
@@ -49,7 +37,7 @@ public class SetupActivity extends Activity {
     private String selected;
     private String[] choices;
     private final List<View> cards = new ArrayList<View>();
-    private final List<View> dots = new ArrayList<View>();
+    private final List<Radio> dots = new ArrayList<Radio>();
     private final List<String> cardChoices = new ArrayList<String>();
     private TextView banner;
     private TextView confirm;
@@ -59,7 +47,7 @@ public class SetupActivity extends Activity {
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         density = getResources().getDisplayMetrics().density;
-        narrow = getResources().getConfiguration().screenWidthDp < NARROW_DP;
+        narrow = getResources().getConfiguration().screenWidthDp < Ui.NARROW_DP;
         detection = DeviceWatch.carDetection(this);
         beta = CanBox.betaBuild(this);
         choices = CarSetup.choices(detection, beta);
@@ -81,32 +69,32 @@ public class SetupActivity extends Activity {
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setMinimumHeight(dp(44));
-        TextView title = text("YOUR CAR", 22, TEXT, true);
+        header.setMinimumHeight(dp(56));
+        TextView title = Ui.text(this, Tr.t("YOUR CAR"), narrow ? 16 : 20, TEXT, Ui.medium());
         title.setLetterSpacing(0.12f);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView close = text("Close", 16, TEXT, true);
+        TextView close = Ui.text(this, Tr.t("Close"), 16, TEXT, Ui.medium());
         close.setGravity(Gravity.CENTER);
-        close.setPadding(dp(28), 0, dp(28), 0);
-        close.setBackgroundDrawable(shape(NEUTRAL, 16, 2, OFF_EDGE));
+        close.setPadding(dp(24), 0, dp(24), dp(Ui.shadowDp()));
+        close.setBackgroundDrawable(Ui.neutral(this));
         close.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
             }
         });
-        header.addView(close, new LinearLayout.LayoutParams(-2, dp(48)));
+        header.addView(close, new LinearLayout.LayoutParams(-2, dp(48 + Ui.shadowDp())));
         page.addView(header, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView reports = text(CarSetup.detectionLabel(detection), 18, TEXT, true);
+        TextView reports = Ui.text(this, CarSetup.detectionLabel(detection), 18, TEXT, Ui.medium());
         reports.setLineSpacing(0, 1.15f);
         LinearLayout.LayoutParams reportsLp = new LinearLayout.LayoutParams(-1, -2);
         reportsLp.topMargin = dp(8);
         page.addView(reports, reportsLp);
         String reason = askReason();
         // The 720 px head unit has little height: the reason to ask again replaces the general hint.
-        TextView hint = text(reason != null ? reason : "Pick your CAN box. Nothing is sent to the car until you confirm.",
-                16, reason != null ? WARN : MUTED, false);
+        TextView hint = Ui.body(this, reason != null ? reason
+                : Tr.t("Pick your CAN box. Nothing is sent to the car until you confirm."), 16, reason != null ? WARN : SOFT_TEXT);
         hint.setLineSpacing(0, 1.15f);
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(-1, -2);
         hintLp.topMargin = dp(4);
@@ -122,7 +110,7 @@ public class SetupActivity extends Activity {
             // The group of the card that matches the head unit goes first, so that card stays first.
             boolean untestedFirst = CarSetup.beta(choices[0]);
             if (untestedFirst) addUntested(page, untested);
-            addGroup(page, "TESTED");
+            addGroup(page, Tr.t("TESTED"));
             addGrid(page, tested.toArray(new String[0]), 72);
             if (!untestedFirst) addUntested(page, untested);
             LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-1, dp(12));
@@ -146,18 +134,12 @@ public class SetupActivity extends Activity {
             }
         });
 
-        banner = text("", narrow ? 16 : 18, narrow ? TEXT : SOFT_TEXT, false);
+        banner = Ui.body(this, "", narrow ? 16 : 18, TEXT);
         banner.setLineSpacing(0, 1.1f);
         banner.setGravity(Gravity.CENTER_VERTICAL);
         banner.setPadding(dp(16), dp(8), dp(16), dp(8));
-        if (narrow) {
-            banner.setBackgroundDrawable(shape(CARD, 16, 1, WARN));
-        } else {
-            // Plain text with an amber rule on its left: only "Use anyway" beside it is a button.
-            LayerDrawable rule = new LayerDrawable(new Drawable[]{new ColorDrawable(WARN), new ColorDrawable(BG)});
-            rule.setLayerInset(1, dp(3), 0, 0, 0);
-            banner.setBackgroundDrawable(rule);
-        }
+        // The amber panel of the main screen: only "Use anyway" beside it is a button.
+        banner.setBackgroundDrawable(Ui.panel(this, false));
         LinearLayout.LayoutParams bannerLp = new LinearLayout.LayoutParams(-1, -2);
         bannerLp.leftMargin = side;
         bannerLp.rightMargin = side;
@@ -166,7 +148,7 @@ public class SetupActivity extends Activity {
         // Below the scrolling part, so the buttons stay on screen however many choices there are.
         LinearLayout buttons = new LinearLayout(this);
         buttons.setPadding(side, dp(8), side, dp(16));
-        confirm = text("", 20, TEXT, true);
+        confirm = Ui.text(this, "", 20, TEXT, Ui.medium());
         confirm.setGravity(Gravity.CENTER);
         confirm.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -182,25 +164,25 @@ public class SetupActivity extends Activity {
             inBar.rightMargin = dp(12);
             buttons.addView(banner, inBar);
         }
-        buttons.addView(confirm, new LinearLayout.LayoutParams(0, dp(64), 1f));
-        TextView notNow = text(getIntent().getBooleanExtra(EXTRA_CHANGE, false) ? "Cancel" : "Not now", 20, SOFT_TEXT,
-                true);
+        buttons.addView(confirm, new LinearLayout.LayoutParams(0, dp(64 + Ui.shadowDp()), 1f));
+        TextView notNow = Ui.text(this, getIntent().getBooleanExtra(EXTRA_CHANGE, false) ? Tr.t("Cancel") : Tr.t("Not now"), 20,
+                SOFT_TEXT, Ui.medium());
         notNow.setGravity(Gravity.CENTER);
-        notNow.setPadding(dp(32), 0, dp(32), 0);
-        notNow.setBackgroundDrawable(pressable(NEUTRAL, NEUTRAL_PRESSED, 2, CARD_EDGE));
+        notNow.setPadding(dp(32), 0, dp(32), dp(Ui.shadowDp()));
+        notNow.setBackgroundDrawable(Ui.neutral(this));
         notNow.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
             }
         });
-        LinearLayout.LayoutParams notNowLp = new LinearLayout.LayoutParams(-2, dp(64));
+        LinearLayout.LayoutParams notNowLp = new LinearLayout.LayoutParams(-2, dp(64 + Ui.shadowDp()));
         notNowLp.leftMargin = dp(12);
         buttons.addView(notNow, notNowLp);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG);
+        root.setBackgroundDrawable(Ui.page());
         // Drops taps while another app's window covers this one, so an overlay cannot confirm a CAN box.
         root.setFilterTouchesWhenObscured(true);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
@@ -210,7 +192,7 @@ public class SetupActivity extends Activity {
         root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                if (r > l && (r - l < dp(NARROW_DP)) != narrow) {
+                if (r > l && (r - l < dp(Ui.NARROW_DP)) != narrow) {
                     narrow = !narrow;
                     redraw();
                 }
@@ -224,14 +206,13 @@ public class SetupActivity extends Activity {
     private String askReason() {
         String stored = Prefs.setupChoice(this), confirmed = Prefs.setupDetection(this);
         if (CarSetup.decide(detection, stored, confirmed, beta) != CarSetup.ASK) return null;
-        String why = CarSetup.why(detection, stored, confirmed, beta);
-        if (why == null || why.equals("not confirmed")) return null;
-        return "Asking again: " + why + ".";
+        String why = CarSetup.whyShown(detection, stored, confirmed, beta);
+        return why == null ? null : Tr.t("Asking again: {0}.", why);
     }
 
     private void addUntested(LinearLayout page, List<String> untested) {
-        addGroup(page, "BETA · UNTESTED");
-        TextView note = text("Untested. May do nothing, or something else in the car.", 14, MUTED, false);
+        addGroup(page, Tr.t("BETA · UNTESTED"));
+        TextView note = Ui.body(this, Tr.t("Untested. May do nothing, or something else in the car."), 14, MUTED);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(2);
         page.addView(note, lp);
@@ -239,8 +220,7 @@ public class SetupActivity extends Activity {
     }
 
     private void addGroup(LinearLayout page, String name) {
-        TextView t = text(name, 12, MUTED, true);
-        t.setLetterSpacing(0.14f);
+        TextView t = Ui.overline(this, name);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(20);
         page.addView(t, lp);
@@ -263,13 +243,13 @@ public class SetupActivity extends Activity {
         }
     }
 
-    /** A radio dot, the title and the sub-line, and the chips below them on the right. */
+    /** A radio dot, a drawn check when selected, the title and the sub-line, and the chips below them on the right. */
     private View choiceCard(final String choice, int minDp) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(16), dp(12), dp(16), dp(12));
-        card.setMinimumHeight(dp(minDp));
+        card.setPadding(dp(16), dp(12), dp(16), dp(12 + Ui.shadowDp()));
+        card.setMinimumHeight(dp(minDp + Ui.shadowDp()));
         card.setClickable(true);
         card.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -281,13 +261,13 @@ public class SetupActivity extends Activity {
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        View dot = new View(this);
+        Radio dot = new Radio(this);
         top.addView(dot, new LinearLayout.LayoutParams(dp(28), dp(28)));
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
-        words.addView(text(CarSetup.choiceTitle(choice), 20, TEXT, true));
+        words.addView(Ui.text(this, CarSetup.choiceTitle(choice), 20, TEXT, Ui.medium()));
         String sub = CarSetup.choiceSub(choice);
-        if (!sub.isEmpty()) words.addView(text(sub, 14, MUTED, false));
+        if (!sub.isEmpty()) words.addView(Ui.body(this, sub, 14, MUTED));
         LinearLayout.LayoutParams wordsLp = new LinearLayout.LayoutParams(0, -2, 1f);
         wordsLp.leftMargin = dp(14);
         top.addView(words, wordsLp);
@@ -312,15 +292,16 @@ public class SetupActivity extends Activity {
     }
 
     private void addChip(LinearLayout chips, String label, int color, int fill, int edge) {
-        TextView chip = text(label, 11, color, true);
+        String shown = Tr.t(label);
+        TextView chip = Ui.text(this, shown, 12, color, Ui.medium());
         chip.setLetterSpacing(0.06f);
         chip.setGravity(Gravity.CENTER);
         chip.setSingleLine(true);
         chip.setPadding(dp(10), 0, dp(10), 0);
-        chip.setBackgroundDrawable(shape(fill, 12, edge != 0 ? 1 : 0, edge));
+        chip.setBackgroundDrawable(Ui.chip(this, fill, edge));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(24));
         if (chips.getChildCount() > 0) lp.leftMargin = dp(8);
-        chip.setContentDescription("Tag: " + label.toLowerCase(Locale.ROOT));
+        chip.setContentDescription(Tr.t("Tag: {0}", shown.toLowerCase(Locale.ROOT)));
         chips.addView(chip, lp);
     }
 
@@ -329,52 +310,44 @@ public class SetupActivity extends Activity {
         for (int i = 0; i < cards.size(); i++) {
             String c = cardChoices.get(i);
             boolean on = c.equals(selected);
-            int edge = !on ? CHOICE_EDGE : CarSetup.beta(c) ? WARN : ACCENT;
-            cards.get(i).setBackgroundDrawable(pressable(CARD, NEUTRAL, on ? 2 : 1, edge));
-            cards.get(i).setContentDescription(CarSetup.choiceTitle(c) + (on ? ", selected" : ", not selected")
-                    + (CarSetup.PSA_RAISE.equals(c) ? ", tested" : CarSetup.beta(c) ? ", untested" : "")
-                    + (CarSetup.matches(detection, c) ? ", matches this head unit" : ""));
-            GradientDrawable ring = new GradientDrawable();
-            ring.setShape(GradientDrawable.OVAL);
-            ring.setStroke(dp(2), on ? edge : OFF_EDGE);
-            if (on) {
-                GradientDrawable inner = new GradientDrawable();
-                inner.setShape(GradientDrawable.OVAL);
-                inner.setColor(edge);
-                LayerDrawable radio = new LayerDrawable(new Drawable[]{ring, inner});
-                radio.setLayerInset(1, dp(7), dp(7), dp(7), dp(7));
-                dots.get(i).setBackgroundDrawable(radio);
-            } else {
-                dots.get(i).setBackgroundDrawable(ring);
-            }
+            int edge = CarSetup.beta(c) ? WARN : ACCENT;
+            // Selected: a 2 dp edge and a 6% fill, green, or amber for an untested box.
+            cards.get(i).setBackgroundDrawable(!on ? Ui.pressableCard(this)
+                    : Ui.card(this, (edge & 0x00FFFFFF) | 0x0F000000, 2, edge));
+            cards.get(i).setContentDescription(CarSetup.choiceTitle(c) + ". " + (on ? Tr.t("Selected.") : Tr.t("Not selected."))
+                    + (CarSetup.PSA_RAISE.equals(c) ? " " + Tr.t("Tested.") : CarSetup.beta(c) ? " " + Tr.t("Untested.") : "")
+                    + (CarSetup.matches(detection, c) ? " " + Tr.t("Matches this head unit.") : ""));
+            dots.get(i).set(on, edge);
         }
         String warning = CarSetup.mismatch(detection, selected);
         banner.setVisibility(warning == null ? View.GONE : View.VISIBLE);
         if (warning != null) {
             // Short: the head unit's setting is in the line at the top, and the height is scarce.
-            banner.setText("Not what this head unit reports (" + CarSetup.detectionName(detection) + "). It may do "
-                    + "nothing, or something else in the car.");
+            banner.setText(Tr.t("Not what this head unit reports ({0}). It may do nothing, or something else in the car.",
+                    CarSetup.detectionShown(detection)));
         }
         if (!narrow) {
             // Beside the warning, "Use anyway" only needs its own width.
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) confirm.getLayoutParams();
             lp.width = warning == null ? 0 : LinearLayout.LayoutParams.WRAP_CONTENT;
             lp.weight = warning == null ? 1f : 0f;
-            confirm.setPadding(warning == null ? 0 : dp(40), 0, warning == null ? 0 : dp(40), 0);
+            confirm.setPadding(warning == null ? 0 : dp(40), 0, warning == null ? 0 : dp(40), dp(Ui.shadowDp()));
             confirm.setLayoutParams(lp);
+        } else {
+            confirm.setPadding(0, 0, 0, dp(Ui.shadowDp()));
         }
         confirm.setEnabled(selected != null);
         confirm.setText(CarSetup.confirmLabel(selected, warning));
         if (selected == null) {
             confirm.setTextColor(MUTED);
-            confirm.setBackgroundDrawable(pressable(NEUTRAL, NEUTRAL_PRESSED, 2, CARD_EDGE));
+            confirm.setBackgroundDrawable(Ui.neutral(this));
         } else if (warning != null) {
             // Tapping it is the confirmation: the banner above says what may happen.
             confirm.setTextColor(WARN);
-            confirm.setBackgroundDrawable(pressable(NEUTRAL, NEUTRAL_PRESSED, 2, WARN));
+            confirm.setBackgroundDrawable(Ui.outlined(this, WARN));
         } else {
             confirm.setTextColor(TEXT);
-            confirm.setBackgroundDrawable(pressable(PRIMARY, PRIMARY_PRESSED, 0, CARD_EDGE));
+            confirm.setBackgroundDrawable(Ui.primary(this));
         }
     }
 
@@ -393,31 +366,57 @@ public class SetupActivity extends Activity {
         LogFile.append(this, "car setup: confirmed " + CarSetup.choiceLabel(selected) + " for "
                 + CarSetup.detectionName(detection)
                 + (CarSetup.mismatch(detection, selected) != null ? ", which it does not match" : ""));
+        setResult(RESULT_OK);
         finish();
     }
 
-    private TextView text(String s, float sp, int color, boolean bold) {
-        TextView v = new TextView(this);
-        v.setText(s);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        v.setTextColor(color);
-        v.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-        return v;
-    }
+    /** The choice's dot: a ring, or filled in the edge's colour with a check when selected. */
+    private static final class Radio extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path check = new Path();
+        private boolean on;
+        private int color;
 
-    private GradientDrawable shape(int fill, int radiusDp, int strokeDp, int stroke) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(fill);
-        d.setCornerRadius(dp(radiusDp));
-        if (strokeDp > 0) d.setStroke(dp(strokeDp), stroke);
-        return d;
-    }
+        Radio(Context c) {
+            super(c);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
 
-    private StateListDrawable pressable(int normal, int pressed, int strokeDp, int edge) {
-        StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_pressed}, shape(pressed, 16, strokeDp, edge));
-        s.addState(new int[]{}, shape(normal, 16, strokeDp, edge));
-        return s;
+        void set(boolean on, int color) {
+            this.on = on;
+            this.color = color;
+            invalidate();
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int ow, int oh) {
+            float u = Math.min(w, h);
+            check.reset();
+            check.moveTo(w / 2f - u * 0.22f, h / 2f + u * 0.02f);
+            check.lineTo(w / 2f - u * 0.05f, h / 2f + u * 0.18f);
+            check.lineTo(w / 2f + u * 0.24f, h / 2f - u * 0.16f);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float u = Math.min(getWidth(), getHeight()), cx = getWidth() / 2f, cy = getHeight() / 2f;
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            if (!on) {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(u * 0.08f);
+                paint.setColor(OFF_EDGE);
+                c.drawCircle(cx, cy, u / 2 - u * 0.06f, paint);
+                return;
+            }
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(color);
+            c.drawCircle(cx, cy, u / 2, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(u * 0.12f);
+            paint.setColor(Ui.BG_BOTTOM);
+            c.drawPath(check, paint);
+        }
     }
 
     private int dp(float v) {

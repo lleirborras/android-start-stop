@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 out=build/test
 rm -rf "$out" && mkdir -p "$out"
-find test -name '*.java' -exec javac -Xlint:all -Werror -d "$out" \
+find test -name '*.java' -exec javac -encoding UTF-8 -Xlint:all -Werror -d "$out" \
     src/com/furgo/nostartstop/Protocol.java src/com/furgo/nostartstop/Version.java \
     src/com/furgo/nostartstop/BootId.java src/com/furgo/nostartstop/UpdateCheck.java \
     src/com/furgo/nostartstop/WakeRules.java src/com/furgo/nostartstop/AutoSwitch.java \
@@ -16,7 +16,9 @@ find test -name '*.java' -exec javac -Xlint:all -Werror -d "$out" \
     src/com/furgo/nostartstop/BootFlow.java src/com/furgo/nostartstop/OtherUnits.java \
     src/com/furgo/nostartstop/CarProfile.java src/com/furgo/nostartstop/CarSetup.java \
     src/com/furgo/nostartstop/Detection.java src/com/furgo/nostartstop/SendGate.java \
-    src/com/furgo/nostartstop/ListenerLog.java src/com/furgo/nostartstop/DownloadUrl.java src/com/furgo/nostartstop/LogMigration.java src/com/furgo/nostartstop/LogLine.java {} +
+    src/com/furgo/nostartstop/ListenerLog.java src/com/furgo/nostartstop/DownloadUrl.java src/com/furgo/nostartstop/LogMigration.java src/com/furgo/nostartstop/LogLine.java \
+    src/com/furgo/nostartstop/Problem.java src/com/furgo/nostartstop/FirstRun.java \
+    src/com/furgo/nostartstop/Tr.java src/com/furgo/nostartstop/Strings.java src/com/furgo/nostartstop/HelpText.java {} +
 java -cp "$out" com.furgo.nostartstop.ProtocolTest
 java -cp "$out" com.furgo.nostartstop.OtherUnitsTest
 java -cp "$out" com.furgo.nostartstop.CarProfileTest
@@ -28,6 +30,8 @@ java -cp "$out" com.furgo.nostartstop.WakeRulesTest
 java -cp "$out" com.furgo.nostartstop.AutoSwitchTest
 java -cp "$out" com.furgo.nostartstop.ManualSwitchTest
 java -cp "$out" com.furgo.nostartstop.FeedbackTest
+java -cp "$out" com.furgo.nostartstop.ProblemTest
+java -cp "$out" com.furgo.nostartstop.FirstRunTest
 java -cp "$out" com.furgo.nostartstop.ShareStatusTest
 java -cp "$out" com.furgo.nostartstop.PowerWatchTest
 java -cp "$out" com.furgo.nostartstop.AssumedStateTest
@@ -40,6 +44,7 @@ java -cp "$out" com.furgo.nostartstop.TelemetryStoreTest
 java -cp "$out" com.furgo.nostartstop.ListenerLogTest
 java -cp "$out" com.furgo.nostartstop.DownloadUrlTest
 java -cp "$out" com.furgo.nostartstop.LogMigrationTest
+java -cp "$out" com.furgo.nostartstop.TrTest
 
 # next-version.sh: <branch> <latest tag> -> <expected tag, empty for no release>
 expect() {

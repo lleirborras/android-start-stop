@@ -50,6 +50,33 @@ final class Prefs {
     private static boolean bootStored;
     private static long bootSeenAt;
     private static final String INSTALL_ID = "install_id";
+    private static final String FIRST_RUN_DONE = "first_run_done";
+    private static final String LANGUAGE = "language";
+
+    /**
+     * Whether the first-start flow is done. Decided once, the first time it is read: an install used before (a CAN
+     * box picked, or the diagnostics question answered) counts as done, also when the car setup asks again. A car
+     * confirmed in the flow before it was left does not.
+     */
+    static synchronized boolean firstRunDone(Context c) {
+        SharedPreferences p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        if (!p.contains(FIRST_RUN_DONE)) {
+            boolean done = FirstRun.initiallyDone(setupChoice(c) != null || telemetryAnswered(c));
+            p.edit().putBoolean(FIRST_RUN_DONE, done).apply();
+            return done;
+        }
+        return p.getBoolean(FIRST_RUN_DONE, false);
+    }
+
+    static void setFirstRunDone(Context c) {
+        c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(FIRST_RUN_DONE, true).apply();
+    }
+
+    /** Switch off at engine start as stored, or null when it was never set. */
+    static Boolean applyAtBootStored(Context c) {
+        SharedPreferences p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        return p.contains(APPLY_AT_BOOT) ? p.getBoolean(APPLY_AT_BOOT, false) : null;
+    }
 
     static boolean applyAtBoot(Context c) {
         return c.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(APPLY_AT_BOOT, false);
@@ -372,6 +399,15 @@ final class Prefs {
 
     static void setEngineGuess(Context c, boolean on) {
         prefs(c).edit().putBoolean(ENGINE_GUESS, on).apply();
+    }
+
+    /** The Language setting: a code of {@link Tr#CODES}, or "" for the system's language. */
+    static String language(Context c) {
+        return prefs(c).getString(LANGUAGE, "");
+    }
+
+    static void setLanguage(Context c, String code) {
+        prefs(c).edit().putString(LANGUAGE, code).apply();
     }
 
     /** The FYT head unit has reported an engine speed above 0 once, so it needs no guess. */
