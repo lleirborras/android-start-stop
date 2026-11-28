@@ -800,14 +800,14 @@ public class MainActivity extends Activity implements CanBox.Listener {
         title.setEllipsize(TextUtils.TruncateAt.END);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        TextView helpView = headerLink("Help");
+        TextView helpView = headerLink("Help", HeaderIcon.HELP);
         helpView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 openOwn(HelpActivity.class);
             }
         });
-        TextView settingsView = headerLink("Settings");
+        TextView settingsView = headerLink("Settings", HeaderIcon.SETTINGS);
         settingsView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -815,7 +815,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
             }
         });
         // Shorter than the 64 dp header, so the buttons keep a gap to the status bar and the card below.
-        int h = dp(narrow ? 48 : 52);
+        int h = dp(44);
         header.addView(helpView, new LinearLayout.LayoutParams(-2, h));
         LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(-2, h);
         settingsLp.leftMargin = dp(8);
@@ -846,11 +846,13 @@ public class MainActivity extends Activity implements CanBox.Listener {
         }
     }
 
-    private TextView headerLink(String label) {
-        TextView v = text(label, 16, TEXT, true);
+    private TextView headerLink(String label, int icon) {
+        TextView v = text(label, 15, TEXT, true);
         v.setGravity(Gravity.CENTER);
-        v.setPadding(dp(narrow ? 16 : 24), 0, dp(narrow ? 16 : 24), 0);
-        v.setMinHeight(dp(narrow ? 48 : 52));
+        v.setPadding(dp(14), 0, dp(16), 0);
+        v.setMinHeight(dp(44));
+        v.setCompoundDrawables(new HeaderIcon(icon, TEXT, dp(18)), null, null, null);
+        v.setCompoundDrawablePadding(dp(8));
         // Outlined like Close on the other screens.
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_pressed}, shape(NEUTRAL_PRESSED, 16, 2, OFF_EDGE));
