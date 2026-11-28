@@ -155,7 +155,8 @@ public class HelpActivity extends Activity {
         item(card, "Not now", "Closes the setup and sends nothing. The top keeps saying SET UP YOUR CAR. Opened "
                 + "from Settings it reads Cancel and keeps the CAN box you had.");
         item(card, "The CAN box cards", "One card per CAN box, with your last pick or the box the head unit reports "
-                + "selected. The box the head unit reports comes first, tagged MATCHES THIS HEAD UNIT. Stable releases "
+                + "selected. The box the head unit reports, if this build offers it, comes first; it is tagged MATCHES "
+                + "THIS HEAD UNIT when the head unit names it. Stable releases "
                 + "list only PSA with a Raise box, the one tested on a car (TESTED). Beta builds also list untested "
                 + "boxes under BETA · UNTESTED: VW, Honda, Haval and other PSA boxes on Topway units, and PSA with a "
                 + "Raise box on FYT or Microntek units. Tap a card, then Confirm.");
