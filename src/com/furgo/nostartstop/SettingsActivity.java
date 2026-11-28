@@ -318,11 +318,11 @@ public class SettingsActivity extends Activity {
         } else {
             card.addView(text(CarSetup.choiceTitle(choice), 18, TEXT, true), nameLp);
             LinearLayout row = new LinearLayout(this);
-            if (!CarSetup.NOT_LISTED.equals(choice) && CarSetup.mismatch(detection, choice) == null) {
-                addChip(row, "MATCHES THIS HEAD UNIT", ACCENT, 0x3335D6A0, 0);
+            for (String label : CarSetup.chips(detection, choice)) {
+                if (label.startsWith("MATCHES")) addChip(row, label, ACCENT, 0x3335D6A0, 0);
+                else if (label.equals("TESTED")) addChip(row, label, ACCENT, 0, ACCENT);
+                else addChip(row, label, WARN, 0, WARN);
             }
-            if (CarSetup.PSA_RAISE.equals(choice)) addChip(row, "TESTED", ACCENT, 0, ACCENT);
-            if (CarSetup.beta(choice)) addChip(row, "UNTESTED", WARN, 0, WARN);
             if (row.getChildCount() > 0) {
                 LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
                 rowLp.topMargin = dp(6);
@@ -341,6 +341,7 @@ public class SettingsActivity extends Activity {
 
         TextView change = text("Change CAN box", 18, TEXT, true);
         change.setGravity(Gravity.CENTER);
+        change.setFilterTouchesWhenObscured(true);
         change.setBackgroundDrawable(ask ? pressable(PRIMARY, PRIMARY_PRESSED, 0) : pressable(NEUTRAL, NEUTRAL_PRESSED, 2));
         change.setOnClickListener(new View.OnClickListener() {
             @Override

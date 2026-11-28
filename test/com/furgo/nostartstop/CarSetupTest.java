@@ -147,6 +147,14 @@ public class CarSetupTest {
         check("matching untested card", CarSetup.chips("fyt", "fyt:psa_raise"), "[MATCHES THIS HEAD UNIT, UNTESTED]");
         check("mismatching card has no match chip", CarSetup.chips("fyt", "psa_raise"), "[TESTED]");
         check("not listed has no chips", CarSetup.chips(VAN, "not_listed"), "[]");
+        check("no detection matches nothing", CarSetup.chips(NONE, "psa_raise"), "[TESTED]");
+        check("unknown code matches nothing", CarSetup.chips(FORD, "psa_raise"), "[TESTED]");
+        check("both matches nothing", CarSetup.chips("ambiguous", "fyt:psa_raise"), "[UNTESTED]");
+        check("profile matches its code", CarSetup.matches(VW, "profile:111"), true);
+        check("profile on the van", CarSetup.matches(VAN, "profile:111"), false);
+        check("Microntek matches", CarSetup.matches("microntek", "microntek:psa_raise"), true);
+        check("not listed never matches", CarSetup.matches(VAN, "not_listed"), false);
+        check("no detection still fits PSA", CarSetup.mismatch(NONE, "psa_raise"), null);
         check("confirm without choice", CarSetup.confirmLabel(null, null), "Choose a CAN box");
         check("confirm with warning", CarSetup.confirmLabel("psa_raise", "x"), "Use anyway");
         check("confirm not listed", CarSetup.confirmLabel("not_listed", null), "Confirm: send nothing");

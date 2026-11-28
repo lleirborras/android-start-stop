@@ -180,10 +180,23 @@ final class CarSetup {
         return driven(profileCode(choice)) == null ? "" : "Topway head unit";
     }
 
+    /**
+     * Whether the head unit names this choice: its own profile code, or an FYT or Microntek unit for those. Unlike
+     * {@link #mismatch}, no detection or an unknown code matches nothing.
+     */
+    static boolean matches(String detection, String choice) {
+        if (FYT_PSA.equals(choice)) return FYT.equals(detection);
+        if (MICRONTEK_PSA.equals(choice)) return MICRONTEK.equals(detection);
+        String code = detectedCode(detection);
+        if (code == null) return false;
+        if (PSA_RAISE.equals(choice)) return CarProfile.of(code) == CarProfile.PSA_RAISE;
+        return code.equals(profileCode(choice));
+    }
+
     /** The chips on a choice's card, in order. */
     static String[] chips(String detection, String choice) {
         java.util.List<String> out = new java.util.ArrayList<String>();
-        if (!NOT_LISTED.equals(choice) && mismatch(detection, choice) == null) out.add("MATCHES THIS HEAD UNIT");
+        if (matches(detection, choice)) out.add("MATCHES THIS HEAD UNIT");
         if (PSA_RAISE.equals(choice)) out.add("TESTED");
         if (beta(choice)) out.add("UNTESTED");
         return out.toArray(new String[0]);

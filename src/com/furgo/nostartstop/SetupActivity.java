@@ -18,7 +18,6 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /** Asks which car this is. Nothing is sent to the car before a choice is confirmed here, see {@link CarSetup}. */
 public class SetupActivity extends Activity {
@@ -114,13 +113,18 @@ public class SetupActivity extends Activity {
             addGrid(page, choices, 80);
         } else {
             List<String> tested = new ArrayList<String>(), untested = new ArrayList<String>();
-            for (String c : choices) (CarSetup.beta(c) ? untested : tested).add(c);
+            for (String c : choices) {
+                if (!CarSetup.NOT_LISTED.equals(c)) (CarSetup.beta(c) ? untested : tested).add(c);
+            }
             // The group of the card that matches the head unit goes first, so that card stays first.
             boolean untestedFirst = CarSetup.beta(choices[0]);
             if (untestedFirst) addUntested(page, untested);
             addGroup(page, "TESTED");
             addGrid(page, tested.toArray(new String[0]), 72);
             if (!untestedFirst) addUntested(page, untested);
+            LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-1, dp(12));
+            page.addView(new View(this), gap);
+            addGrid(page, new String[]{CarSetup.NOT_LISTED}, 72);
         }
 
         final ScrollView scroll = new ScrollView(this);
@@ -187,6 +191,8 @@ public class SetupActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
+        // Drops taps while another app's window covers this one, so an overlay cannot confirm a CAN box.
+        root.setFilterTouchesWhenObscured(true);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
         if (narrow) root.addView(banner, bannerLp);
         root.addView(buttons, new LinearLayout.LayoutParams(-1, -2));
@@ -296,7 +302,7 @@ public class SetupActivity extends Activity {
     }
 
     private void addChip(LinearLayout chips, String label, int color, int fill, int edge) {
-        TextView chip = text(label.toUpperCase(Locale.ROOT), 11, color, true);
+        TextView chip = text(label, 11, color, true);
         chip.setLetterSpacing(0.06f);
         chip.setGravity(Gravity.CENTER);
         chip.setSingleLine(true);
