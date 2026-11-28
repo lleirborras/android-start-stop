@@ -33,6 +33,7 @@ public class SettingsActivity extends Activity {
     private static final int CARD_EDGE = 0xFF232A35;
     private static final int TEXT = 0xFFEAEFF5;
     private static final int MUTED = 0xFF8792A2;
+    private static final int ACCENT = 0xFF35D6A0;
     private static final int WARN = 0xFFFFB02E;
     private static final int PRIMARY = 0xFF187A5A;
     private static final int PRIMARY_PRESSED = 0xFF1F8F6C;
@@ -296,60 +297,76 @@ public class SettingsActivity extends Activity {
         card.setPadding(dp(24), dp(16), dp(24), dp(20));
         card.setBackgroundDrawable(shape(CARD, 16, 1, CARD_EDGE));
 
-        final String detection = DeviceWatch.carDetection(this);
+        String detection = DeviceWatch.carDetection(this);
         String choice = Prefs.setupChoice(this);
+        String confirmed = Prefs.setupDetection(this);
         boolean beta = CanBox.betaBuild(this);
-        int decision = CarSetup.decide(detection, choice, Prefs.setupDetection(this), beta);
-        final String shown = decision == CarSetup.ASK ? CarSetup.suggestion(detection, choice, beta) : choice;
+        boolean ask = CarSetup.decide(detection, choice, confirmed, beta) == CarSetup.ASK;
         TextView reports = text(CarSetup.detectionLabel(detection), 16, TEXT, false);
         reports.setLineSpacing(0, 1.15f);
         card.addView(reports, new LinearLayout.LayoutParams(-1, -2));
+
         LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(-1, -2);
         nameLp.topMargin = dp(14);
-        card.addView(text("CAN box", 16, TEXT, true), nameLp);
-
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(10), dp(16), dp(10));
-        row.setMinimumHeight(dp(52));
-        row.setBackgroundDrawable(pressable(NEUTRAL, NEUTRAL_PRESSED, 2));
-        TextView label = text(shown == null ? "Choose your CAN box" : CarSetup.choiceLabel(shown), 16,
-                shown == null ? MUTED : TEXT, false);
-        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
-        row.addView(text("\u25BE", 22, TEXT, true));
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                CanBoxPicker.show(SettingsActivity.this, detection, shown, new CanBoxPicker.Done() {
-                    @Override
-                    public void picked(String picked) {
-                        Prefs.setSetup(SettingsActivity.this, picked, detection);
-                        log("car setup: confirmed " + CarSetup.choiceLabel(picked) + " for "
-                                + CarSetup.detectionName(detection)
-                                + (CarSetup.mismatch(detection, picked) != null ? ", which it does not match" : ""));
-                        setContentView(build());
-                    }
-                });
+        String state;
+        if (ask) {
+            card.addView(text("Not confirmed", 18, WARN, true), nameLp);
+            String why = CarSetup.why(detection, choice, confirmed, beta);
+            state = why == null || why.equals("not confirmed") ? "Nothing is sent to the car until you confirm."
+                    : "Nothing is sent: " + why + ".";
+        } else {
+            card.addView(text(CarSetup.choiceTitle(choice), 18, TEXT, true), nameLp);
+            LinearLayout row = new LinearLayout(this);
+            if (!CarSetup.NOT_LISTED.equals(choice) && CarSetup.mismatch(detection, choice) == null) {
+                addChip(row, "MATCHES THIS HEAD UNIT", ACCENT, 0x3335D6A0, 0);
             }
-        });
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
-        rowLp.topMargin = dp(6);
-        card.addView(row, rowLp);
-
-        String state = decision == CarSetup.ASK ? "Not confirmed: nothing is sent. Pick it to confirm."
-                : CarSetup.mismatch(detection, choice) != null ? "Confirmed, although the head unit reports another."
-                : null;
+            if (CarSetup.PSA_RAISE.equals(choice)) addChip(row, "TESTED", ACCENT, 0, ACCENT);
+            if (CarSetup.beta(choice)) addChip(row, "UNTESTED", WARN, 0, WARN);
+            if (row.getChildCount() > 0) {
+                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
+                rowLp.topMargin = dp(6);
+                card.addView(row, rowLp);
+            }
+            state = CarSetup.mismatch(detection, choice) != null ? "Confirmed, although the head unit reports another."
+                    : null;
+        }
         if (state != null) {
             TextView v = text(state, 15, WARN, false);
             v.setLineSpacing(0, 1.15f);
             LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(-1, -2);
-            vLp.topMargin = dp(8);
+            vLp.topMargin = dp(4);
             card.addView(v, vLp);
         }
+
+        TextView change = text("Change CAN box", 18, TEXT, true);
+        change.setGravity(Gravity.CENTER);
+        change.setBackgroundDrawable(ask ? pressable(PRIMARY, PRIMARY_PRESSED, 0) : pressable(NEUTRAL, NEUTRAL_PRESSED, 2));
+        change.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent(SettingsActivity.this, SetupActivity.class)
+                        .putExtra(SetupActivity.EXTRA_CHANGE, true));
+            }
+        });
+        LinearLayout.LayoutParams changeLp = new LinearLayout.LayoutParams(-1, dp(56));
+        changeLp.topMargin = dp(14);
+        card.addView(change, changeLp);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(8);
         column.addView(card, lp);
+    }
+
+    private void addChip(LinearLayout row, String label, int color, int fill, int edge) {
+        TextView chip = text(label, 11, color, true);
+        chip.setLetterSpacing(0.06f);
+        chip.setGravity(Gravity.CENTER);
+        chip.setSingleLine(true);
+        chip.setPadding(dp(10), 0, dp(10), 0);
+        chip.setBackgroundDrawable(shape(fill, 12, edge != 0 ? 1 : 0, edge));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(24));
+        if (row.getChildCount() > 0) lp.leftMargin = dp(8);
+        row.addView(chip, lp);
     }
 
     private void log(String line) {
