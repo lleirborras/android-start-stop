@@ -84,6 +84,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private boolean fromOwnScreen;
     private boolean setupPending;   // back from a screen of this app: the car setup is not opened again
     private TextView footerFail;     // a failed diagnostics send, shown only then
+    private View footerRow;
     private TextView statusLine;     // the feedback, or else the hint, on one line
     private FrameLayout switchBox;
     private TextView switchButton;
@@ -731,7 +732,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         boolean covered = p != null && p.kind <= Problem.AUTO_FAILED && note == null && !bootBusy && !pending
                 && (p.kind == Problem.SEND_FAILED || result.isEmpty());
         String hint = Feedback.hint(assumed, reported != null, sent, usable, followed, canFollow);
-        String line = time != null || covered ? "" : f.text;
+        // The time of the last switch belongs in the ring; the status line keeps the hint, e.g. what to do while unknown.
+        String line = time != null || covered || f.idle ? "" : f.text;
         boolean isHint = false;
         String status;
         if (autoNote != null && note == null && !bootBusy) {
@@ -835,6 +837,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private void renderPanel(Problem p) {
         Problem was = problem;
         problem = p;
+        // 432 dp has no room for the panel and the footer: the version line waits until the problem is gone.
+        if (footerRow != null) footerRow.setVisibility(p != null && !narrow ? View.GONE : View.VISIBLE);
         if (p == null) {
             panel.setVisibility(View.GONE);
             return;
@@ -992,6 +996,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
             addFooter(page);
         } else {
             LinearLayout body = new LinearLayout(this);
+            // Ring and controls as one group in the middle, not pushed to the two edges.
+            body.setGravity(Gravity.CENTER_HORIZONTAL);
             body.addView(ringSlot(), new LinearLayout.LayoutParams(dp(336), -1));
 
             LinearLayout right = new LinearLayout(this);
@@ -1018,9 +1024,9 @@ public class MainActivity extends Activity implements CanBox.Listener {
             Ui.MaxWidth limit = new Ui.MaxWidth(this, dp(560));
             limit.addView(right, new FrameLayout.LayoutParams(-1, -1));
             FrameLayout rightColumn = new FrameLayout(this);
-            rightColumn.setPadding(dp(16), dp(4), dp(32), 0);
+            rightColumn.setPadding(dp(48), dp(4), 0, 0);
             rightColumn.addView(limit, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER_HORIZONTAL));
-            body.addView(rightColumn, new LinearLayout.LayoutParams(0, -1, 1f));
+            body.addView(rightColumn, new LinearLayout.LayoutParams(dp(560 + 48), -1));
             page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1f));
         }
 
@@ -1264,6 +1270,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
             }
         });
         footer.addView(footerFail, new LinearLayout.LayoutParams(-2, -1));
+        footerRow = footer;
         column.addView(footer, new LinearLayout.LayoutParams(-1, dp(48)));
     }
 

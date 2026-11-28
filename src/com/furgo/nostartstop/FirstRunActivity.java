@@ -212,7 +212,7 @@ public class FirstRunActivity extends Activity {
             if (i > 0) lp.leftMargin = dp(10);
             row.addView(d, lp);
         }
-        row.setContentDescription(index < n ? "Step " + (index + 1) + " of " + n : "Done");
+        row.setContentDescription(index < n ? "Step " + (index + 1) + " of " + n : "All steps done");
         return row;
     }
 

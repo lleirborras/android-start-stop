@@ -62,7 +62,7 @@ final class Problem {
         }
         if (carUnsupported) {
             return new Problem(UNSUPPORTED, false, "This car is not supported", notListed
-                    ? "You picked My car is not listed, so the app sends nothing."
+                    ? "You picked \u201cMy car is not listed\u201d, so the app sends nothing."
                     : "The CAN box you picked does not fit what this head unit reports, so the app sends nothing.",
                     null, "Change CAN box", FIX_CHANGE_BOX, HELP_CAR);
         }
@@ -70,11 +70,11 @@ final class Problem {
             if (twUtilBlocked && !withoutAdbOn) {
                 return new Problem(NO_LINK, true, "Cannot reach the car",
                         "This head unit blocks the app from the car. Beta mode can reach it without adb.",
-                        Feedback.LINK_REASON, "Try Beta: reach the car without adb", FIX_WITHOUT_ADB, HELP_TROUBLE);
+                        null, "Try Beta: reach the car without adb", FIX_WITHOUT_ADB, HELP_TROUBLE);
             }
             return new Problem(NO_LINK, true, "Cannot reach the car", twUtilBlocked
                     ? "This head unit still blocks the app from the car, with Beta: reach the car without adb on."
-                    : "The app could not open the head unit's link to the car.", Feedback.LINK_REASON, "Help",
+                    : "The app could not open the head unit's link to the car.", null, "Help",
                     FIX_HELP, HELP_TROUBLE);
         }
         if (!busy && bootSwitchFailed) {

@@ -50,7 +50,7 @@ public class ProblemTest {
                 "Set up your car", Problem.HELP_CAR);
         p = of(false, OK, false, true, true, false, false, false, false, false, true, true);
         texts("not listed", p, "This car is not supported",
-                "You picked My car is not listed, so the app sends nothing.", null, "Change CAN box",
+                "You picked \u201cMy car is not listed\u201d, so the app sends nothing.", null, "Change CAN box",
                 Problem.HELP_CAR);
         p = of(false, OK, false, false, true, false, false, false, false, false, true, true);
         texts("other refusal", p, "This car is not supported",
@@ -59,18 +59,18 @@ public class ProblemTest {
         p = of(false, OK, false, false, false, true, true, false, false, false, true, true);
         texts("blocked", p, "Cannot reach the car",
                 "This head unit blocks the app from the car. Beta mode can reach it without adb.",
-                "This head unit did not let the app reach the car.", "Try Beta: reach the car without adb",
+                null, "Try Beta: reach the car without adb",
                 Problem.HELP_TROUBLE);
         // With the beta switch already on, or another failure, the beta switch is no fix.
         p = of(false, OK, false, false, false, true, true, true, false, false, true, true);
         is("blocked with beta on", p, Problem.NO_LINK, true, Problem.FIX_HELP);
         texts("blocked with beta on", p, "Cannot reach the car",
                 "This head unit still blocks the app from the car, with Beta: reach the car without adb on.",
-                "This head unit did not let the app reach the car.", "Help", Problem.HELP_TROUBLE);
+                null, "Help", Problem.HELP_TROUBLE);
         p = of(false, OK, false, false, false, true, false, false, false, false, true, true);
         is("other link failure", p, Problem.NO_LINK, true, Problem.FIX_HELP);
         texts("other link failure", p, "Cannot reach the car", "The app could not open the head unit's link to the car.",
-                "This head unit did not let the app reach the car.", "Help", Problem.HELP_TROUBLE);
+                null, "Help", Problem.HELP_TROUBLE);
         p = of(false, OK, false, false, false, false, false, false, true, false, true, true);
         texts("automatic failure", p, "Automatic switch failed",
                 "The app could not turn stop-start off at engine start.", null, "Switch now", Problem.HELP_ENGINE);
@@ -83,10 +83,9 @@ public class ProblemTest {
                 "Background start", Problem.HELP_BACKGROUND);
         same("spoken", p.spoken(), "Cannot see the ignition. The app cannot tell when the engine starts, so it cannot "
                 + "switch by itself.");
-        same("spoken with caption",
+        same("no link spoken, body only",
                 of(false, OK, false, false, false, true, false, false, false, false, true, true).spoken(),
-                "Cannot reach the car. The app could not open the head unit's link to the car. This head unit did "
-                        + "not let the app reach the car.");
+                "Cannot reach the car. The app could not open the head unit's link to the car.");
 
         System.out.println("ProblemTest passed");
     }
