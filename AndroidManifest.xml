@@ -34,6 +34,9 @@
         <activity android:name=".SettingsActivity" android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|keyboardHidden"/>
 
+        <activity android:name=".LogActivity" android:exported="false"
+            android:configChanges="uiMode|orientation|screenSize|keyboardHidden"/>
+
         <activity android:name=".SetupActivity"
             android:launchMode="singleTop" android:exported="false"
             android:configChanges="uiMode|orientation|screenSize|keyboardHidden"/>

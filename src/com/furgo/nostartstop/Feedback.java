@@ -11,10 +11,20 @@ final class Feedback {
 
     final String text;
     final int color;
+    /** The line only gives the time of the last switch, which the main screen may show beside the state tag. */
+    final boolean idle;
+    /** The line says why the app cannot reach the car, which the main screen shows before the hint. */
+    final boolean linkReason;
 
     private Feedback(String text, int color) {
+        this(text, color, false, false);
+    }
+
+    private Feedback(String text, int color, boolean idle, boolean linkReason) {
         this.text = text;
         this.color = color;
+        this.idle = idle;
+        this.linkReason = linkReason;
     }
 
     /**
@@ -49,11 +59,11 @@ final class Feedback {
         } else if (result.isEmpty() && carUnsupported) {
             return new Feedback("This car or CAN box is not supported. Nothing sent.", MUTED);
         } else if (result.isEmpty() && linkDown) {
-            return new Feedback("This head unit did not let the app reach the car.", MUTED);
+            return new Feedback("This head unit did not let the app reach the car.", MUTED, false, true);
         } else if (result.isEmpty() && bootSwitchFailed) {
             return new Feedback("Automatic switch failed. Tap to switch.", WARN);
         } else if (result.isEmpty() && lastSwitchAt != 0) {
-            return new Feedback(sent(lastSwitchAt) + (lastSwitchAtBoot ? " (automatic)" : ""), MUTED);
+            return new Feedback(sent(lastSwitchAt) + (lastSwitchAtBoot ? " (automatic)" : ""), MUTED, true, false);
         } else {
             return new Feedback(result, RESULT);
         }

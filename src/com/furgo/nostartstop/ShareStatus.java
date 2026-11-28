@@ -1,6 +1,6 @@
 package com.furgo.nostartstop;
 
-/** The line under the log: what diagnostics sharing is doing right now. */
+/** The diagnostics line on the Log screen and under Show log in Settings: what diagnostics sharing is doing now. */
 final class ShareStatus {
     /** How long "Sent N lines" shows before it turns into "All sent". */
     static final long SENT_MS = 8000;

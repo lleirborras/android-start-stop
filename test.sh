@@ -15,12 +15,14 @@ find test -name '*.java' -exec javac -Xlint:all -Werror -d "$out" \
     src/com/furgo/nostartstop/ShareStatus.java src/com/furgo/nostartstop/WatchDecisions.java \
     src/com/furgo/nostartstop/BootFlow.java src/com/furgo/nostartstop/OtherUnits.java \
     src/com/furgo/nostartstop/CarProfile.java src/com/furgo/nostartstop/CarSetup.java \
-    src/com/furgo/nostartstop/Detection.java src/com/furgo/nostartstop/SendGate.java {} +
+    src/com/furgo/nostartstop/Detection.java src/com/furgo/nostartstop/SendGate.java \
+    src/com/furgo/nostartstop/ListenerLog.java src/com/furgo/nostartstop/LogLine.java {} +
 java -cp "$out" com.furgo.nostartstop.ProtocolTest
 java -cp "$out" com.furgo.nostartstop.OtherUnitsTest
 java -cp "$out" com.furgo.nostartstop.CarProfileTest
 java -cp "$out" com.furgo.nostartstop.CarSetupTest
 java -cp "$out" com.furgo.nostartstop.SendGateTest
+java -cp "$out" com.furgo.nostartstop.LogLineTest
 java -cp "$out" com.furgo.nostartstop.BootIdTest
 java -cp "$out" com.furgo.nostartstop.WakeRulesTest
 java -cp "$out" com.furgo.nostartstop.AutoSwitchTest
@@ -35,6 +37,7 @@ java -cp "$out" com.furgo.nostartstop.LogBudgetTest
 java -cp "$out" com.furgo.nostartstop.VersionTest
 java -cp "$out" com.furgo.nostartstop.UpdateCheckTest
 java -cp "$out" com.furgo.nostartstop.TelemetryStoreTest
+java -cp "$out" com.furgo.nostartstop.ListenerLogTest
 
 # next-version.sh: <branch> <latest tag> -> <expected tag, empty for no release>
 expect() {

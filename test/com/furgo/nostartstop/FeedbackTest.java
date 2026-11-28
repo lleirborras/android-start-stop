@@ -62,6 +62,17 @@ public class FeedbackTest {
         is("last switch, automatic", Feedback.of(null, false, "", false, false, false, AT_0841, true),
                 "Sent at 08:41 (automatic)", MUTED);
 
+        flag("last switch is idle", Feedback.of(null, false, "", false, false, false, AT_0841, true).idle, true);
+        flag("result is not idle", Feedback.of(null, false, RESULT_TEXT, false, false, false, AT_0841, true).idle,
+                false);
+        flag("failure is not idle", Feedback.of(null, false, "", false, false, true, AT_0841, true).idle, false);
+        flag("no link is the link reason", Feedback.of(null, false, "", false, true, false, 0, false).linkReason, true);
+        flag("result over no link is not", Feedback.of(null, false, RESULT_TEXT, false, true, false, 0, false).linkReason,
+                false);
+        flag("last switch is not the link reason",
+                Feedback.of(null, false, "", false, false, false, AT_0841, true).linkReason, false);
+        flag("nothing is not idle", Feedback.of(null, false, "", false, false, false, 0, false).idle, false);
+
         // Nothing to say: the empty result. "automatic" alone is not a switch.
         is("nothing", Feedback.of(null, false, "", false, false, false, 0, false), "", RESULT);
         is("no switch in this cycle", Feedback.of(null, false, "", false, false, false, 0, true), "", RESULT);
@@ -97,6 +108,10 @@ public class FeedbackTest {
     private static void is(String name, Feedback got, String text, int color) {
         same(name, got.text, text);
         if (got.color != color) throw new AssertionError(name + ": expected colour " + color + " but got " + got.color);
+    }
+
+    private static void flag(String name, boolean got, boolean expected) {
+        if (got != expected) throw new AssertionError(name + ": expected " + expected + " but got " + got);
     }
 
     private static void same(String name, String got, String expected) {

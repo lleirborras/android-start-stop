@@ -1,7 +1,5 @@
 package com.furgo.nostartstop;
 
-import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -13,6 +11,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
@@ -25,16 +24,13 @@ import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
-import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.util.ArrayDeque;
 import java.util.Locale;
 
 public class MainActivity extends Activity implements CanBox.Listener {
@@ -51,8 +47,9 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private static final int NEUTRAL = 0xFF1D2430;
     private static final int OFF_EDGE = 0xFF5B6678;   // border of the card, and of a button, for stop-start off
     private static final int NEUTRAL_PRESSED = 0xFF2B3544;
+    private static final int DISABLED_TEXT = 0xFF8A93A6;
+    private static final int REASON = 0xFFC9CFDB;
 
-    private static final int MAX_LOG = 50;
     private static final long REQUERY_MS = 5000;
     private static final long STALE_MS = 12000;
     private static final long NOTE_MS = 3000;
@@ -60,7 +57,6 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private static final int LINK_WAITING = 0, LINK_LIVE = 1, LINK_DOWN = -1;
 
     private final Handler handler = new Handler();
-    private final ArrayDeque<String> log = new ArrayDeque<String>();
 
     private CanBox box;
     private DeviceWatch watch;
@@ -80,23 +76,21 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private boolean askingAboutDiagnostics;
     private boolean fromOwnScreen;
     private boolean setupPending;   // back from a screen of this app: the car setup is not opened again
-    private TextView logView;
-    private boolean logOpen;         // narrow only: the log is shown below its title row
-    private TextView shareText;      // null when the build has no PostHog key
-    private View shareDot;
-    private View shareFill, shareRest;   // the rule above the line, filled as a send of several requests goes on
-    private ObjectAnimator sharePulse;
-    private boolean shareLive;       // resumed: a rebuild of the screen while paused must not start the pulse or a timer
-    private ScrollView logScroll;
+    private TextView footerFail;     // a failed diagnostics send, shown only then
     private TextView feedback;
+    private LinearLayout switchBox;
     private TextView switchButton;
+    private TextView switchSub;      // "Turns it ON" or "Turns it OFF" under the button's label
     private TextView assumedWord;
     private TextView assumedHint;
+    private TextView linkReason;     // before the hint: why the app cannot reach the car
     private TextView stateTag;       // ASSUMED, FROM THE CAR or SENT under the state word
+    private TextView switchTime;     // beside the tag: the time of the last switch, "21:57 · automatic"
+    private LinearLayout tagRow;
     /** The state a tap's switch implies while the model is unknown, or UNKNOWN; sentShownFor is that switch's time. */
     private int sentShown = AssumedState.UNKNOWN;
     private long sentShownFor;
-    private static final float WORD_SP = 44;
+    private float wordSp;
     private StateBadge badge;
     private LinearLayout stateCard;
     private TextView wrongButton;
@@ -140,9 +134,6 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private final Runnable assumedChanged = new Runnable() {
         @Override
         public void run() {
-            log.clear();
-            log.addAll(LogFile.tail(MainActivity.this, MAX_LOG));
-            renderLog();
             render();
         }
     };
@@ -154,16 +145,25 @@ public class MainActivity extends Activity implements CanBox.Listener {
             if (n == narrow) return;
             narrow = n;
             setContentView(buildUi());
-            renderLog();
             render();
-            renderShare();
+            renderFooter();
         }
     };
 
     private final Runnable shareChanged = new Runnable() {
         @Override
         public void run() {
-            renderShare();
+            renderFooter();
+        }
+    };
+
+    /** After a confirmed tap: the time then shows beside the tag, like an automatic switch. */
+    private final Runnable clearSent = new Runnable() {
+        @Override
+        public void run() {
+            if (resultColor != ACCENT) return;
+            result = "";
+            render();
         }
     };
 
@@ -172,15 +172,6 @@ public class MainActivity extends Activity implements CanBox.Listener {
         public void run() {
             note = null;
             render();
-        }
-    };
-
-    private final Runnable jobDone = new Runnable() {
-        @Override
-        public void run() {
-            log.clear();
-            log.addAll(LogFile.tail(MainActivity.this, MAX_LOG));
-            renderLog();
         }
     };
 
@@ -216,7 +207,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
             paint.setStrokeJoin(Paint.Join.ROUND);
             paint.setPathEffect(null);
             if (state != AssumedState.UNKNOWN) {
-                int color = state == AssumedState.ON ? ACCENT : TEXT;
+                int color = state == AssumedState.OFF ? ACCENT : TEXT;
                 float r = u * 0.42f, sw = u * 0.07f;
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(sw);
@@ -253,7 +244,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
                 float sw = u * 0.07f;
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(sw);
-                paint.setColor(MUTED);
+                paint.setColor(WARN);
                 paint.setStrokeCap(Paint.Cap.BUTT);
                 paint.setPathEffect(dash);
                 c.drawCircle(cx, cy, u / 2 - sw, paint);
@@ -271,6 +262,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         FrameLayout track;
         View knob;
         TextView word;
+        View row;        // read out as "<title>: on" or "off"
+        String title;
     }
 
     @Override
@@ -320,10 +313,6 @@ public class MainActivity extends Activity implements CanBox.Listener {
     protected void onResume() {
         super.onResume();
         link = LINK_WAITING;
-        // Reload from the file so lines written by the boot service show up too.
-        log.clear();
-        log.addAll(LogFile.tail(this, MAX_LOG));
-        renderLog();
         result = "";
         BootService.onRunningChanged = rerender;
         Prefs.onAssumedChanged = assumedChanged;
@@ -343,11 +332,9 @@ public class MainActivity extends Activity implements CanBox.Listener {
         // Opened once this screen has the focus: a main screen recreated at launch resumes twice, and only the one
         // that is shown gets the focus.
         setupPending = askSetup;
-        UpdateJob.onResult = jobDone;
         Telemetry.onChange = shareChanged;
-        shareLive = true;
         Telemetry.refresh(this);
-        renderShare();
+        renderFooter();
         // Settings offers the install; here only a notification for a release that is no longer newer goes.
         if (UpdateCheck.offerable(Prefs.latestTag(this), versionName(), Prefs.betaProgram(this)) == null) UpdateJob.cancelNotification(this);
         UpdateJob.schedule(this, true);
@@ -358,13 +345,10 @@ public class MainActivity extends Activity implements CanBox.Listener {
         setupPending = false;
         handler.removeCallbacks(requery);
         handler.removeCallbacks(phaseTimeout);
+        handler.removeCallbacks(clearSent);
         BootService.onRunningChanged = null;
-        Prefs.onAssumedChanged = null;
-        UpdateJob.onResult = null;
-        Telemetry.onChange = null;
-        shareLive = false;
-        handler.removeCallbacks(shareChanged);
-        stopSharePulse();
+        if (Prefs.onAssumedChanged == assumedChanged) Prefs.onAssumedChanged = null;
+        if (Telemetry.onChange == shareChanged) Telemetry.onChange = null;
         manual.pause();
         box.close();
         opened = false;
@@ -421,27 +405,15 @@ public class MainActivity extends Activity implements CanBox.Listener {
 
     private void showSent() {
         showResult(Feedback.sent(System.currentTimeMillis()), ACCENT);
+        handler.removeCallbacks(clearSent);
+        handler.postDelayed(clearSent, NOTE_MS);
     }
 
     @Override
     public void onLog(String line) {
-        log.addLast(LogFile.append(this, line));
-        while (log.size() > MAX_LOG) log.removeFirst();
-        renderLog();
+        LogFile.append(this, line);
         // The beta link learns the car only after it opens; the card must follow at once.
         if (line.startsWith("beta: ")) render();
-    }
-
-    private void renderLog() {
-        StringBuilder sb = new StringBuilder();
-        for (String s : log) sb.append(s.length() > 11 ? s.substring(11) : s).append('\n');
-        logView.setText(sb.toString().trim());
-        logScroll.post(new Runnable() {
-            @Override
-            public void run() {
-                logScroll.fullScroll(View.FOCUS_DOWN);
-            }
-        });
     }
 
     private void showResult(String text, int color) {
@@ -504,12 +476,12 @@ public class MainActivity extends Activity implements CanBox.Listener {
         if (!Telemetry.configured() || Prefs.telemetryAnswered(this) || askingAboutDiagnostics) return;
         askingAboutDiagnostics = true;
         new AlertDialog.Builder(this)
-                .setTitle("Share this log with the developer?")
+                .setTitle("Share the app's log with the developer?")
                 .setMessage("Send this app's log to the developer? Each line includes the app version, "
                         + "Android version, head unit model and a random ID. The log holds the commands "
                         + "sent to the car and the car's replies. With Record car data on, it also holds raw "
                         + "car data that may include vehicle details.\n\n"
-                        + "You can change this later with the Share diagnostics switch.")
+                        + "You can change this later with Share diagnostics in Settings.")
                 .setCancelable(false)
                 .setPositiveButton("Share", new DialogInterface.OnClickListener() {
                     @Override
@@ -539,87 +511,15 @@ public class MainActivity extends Activity implements CanBox.Listener {
         UpdateJob.schedule(this, false);
         renderBoot();
         Telemetry.refresh(this);
-        renderShare();
+        renderFooter();
     }
 
-    /** The line under the log: what diagnostics sharing is doing right now. */
-    private void renderShare() {
-        if (shareText == null) return;
-        handler.removeCallbacks(shareChanged);
-        int n = Telemetry.waiting;
-        long sentAt = Telemetry.lastSentAt;
-        ShareStatus st = ShareStatus.of(Prefs.telemetry(this), Telemetry.sending, Telemetry.sendDone,
-                Telemetry.sendTotal, Telemetry.failed, n, Telemetry.waitingDays, Telemetry.lastSent, sentAt,
-                System.currentTimeMillis());
-        if (st.recheckMs >= 0 && shareLive) handler.postDelayed(shareChanged, st.recheckMs);
-        int dot = st.dot == ShareStatus.RING ? 0 : st.dot == ShareStatus.FAILED ? WARN
-                : st.dot == ShareStatus.WAITING ? MUTED : ACCENT;
-        boolean pulse = st.pulse;
-        float fill = st.fill;
-        shareText.setText(st.text);
-        shareText.setTextColor(st.bright ? TEXT : MUTED);
-        if (((LinearLayout.LayoutParams) shareFill.getLayoutParams()).weight != fill) {
-            shareFill.setLayoutParams(new LinearLayout.LayoutParams(0, -1, fill));
-            shareRest.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1 - fill));
-        }
-        GradientDrawable d = new GradientDrawable();
-        d.setShape(GradientDrawable.OVAL);
-        if (dot == 0) d.setStroke(dp(1.5f), OFF_EDGE);
-        else d.setColor(dot);
-        shareDot.setBackgroundDrawable(d);
-        if (!pulse || !shareLive) {
-            stopSharePulse();
-        } else if (sharePulse == null) {
-            sharePulse = ObjectAnimator.ofFloat(shareDot, "alpha", 1f, 0.35f);
-            sharePulse.setDuration(700);
-            sharePulse.setInterpolator(new LinearInterpolator());
-            sharePulse.setRepeatCount(ValueAnimator.INFINITE);
-            sharePulse.setRepeatMode(ValueAnimator.REVERSE);
-            sharePulse.start();
-        }
-    }
-
-    private void stopSharePulse() {
-        if (sharePulse == null) return;
-        sharePulse.cancel();
-        sharePulse = null;
-        shareDot.setAlpha(1f);
-    }
-
-    /** Adds a tappable setting card with a drawn switch to a horizontal row and returns the switch. */
-    private Toggle addSetting(LinearLayout row, String title, String hint, View.OnClickListener onClick) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(20), dp(12), dp(20), dp(12));
-        card.setBackgroundDrawable(pressable(CARD, 0xFF1D2430, 1));
-        card.setClickable(true);
-        card.setMinimumHeight(dp(64));
-        card.setOnClickListener(onClick);
-        LinearLayout label = new LinearLayout(this);
-        label.setOrientation(LinearLayout.VERTICAL);
-        label.addView(text(title, 18, TEXT, true));
-        label.addView(text(hint, 16, MUTED, false));
-        card.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        Toggle t = new Toggle();
-        t.word = text("Off", 16, MUTED, true);
-        t.word.setGravity(Gravity.RIGHT);
-        t.word.setMinWidth(dp(32));
-        LinearLayout.LayoutParams wordLp = new LinearLayout.LayoutParams(-2, -2);
-        wordLp.leftMargin = dp(12);
-        card.addView(t.word, wordLp);
-        t.track = new FrameLayout(this);
-        t.knob = new View(this);
-        t.track.addView(t.knob);
-        LinearLayout.LayoutParams trackLp = new LinearLayout.LayoutParams(dp(56), dp(32));
-        trackLp.leftMargin = dp(8);
-        card.addView(t.track, trackLp);
-
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, -1, 1f);
-        if (row.getChildCount() > 0) cardLp.leftMargin = dp(16);
-        row.addView(card, cardLp);
-        return t;
+    /** Only a failed diagnostics send shows on this screen; the Log screen in Settings shows the rest. */
+    private void renderFooter() {
+        ShareStatus st = Telemetry.configured() ? ShareLine.now(this) : null;
+        boolean failed = st != null && st.dot == ShareStatus.FAILED;
+        footerFail.setText(failed ? st.text : "");
+        footerFail.setVisibility(failed ? View.VISIBLE : View.GONE);
     }
 
     /** The link as shown: down while the car is not supported, without forgetting the state behind it. */
@@ -631,28 +531,19 @@ public class MainActivity extends Activity implements CanBox.Listener {
         boolean setup = CanBox.setupDecision(this) == CarSetup.ASK;
         boolean unsupported = !setup && box.unsupported() != null;
         int shown = setup ? LINK_DOWN : shownLink();
-        linkView.setText(setup ? "○  SET UP YOUR CAR" : unsupported ? "○  CAR NOT SUPPORTED" : shown == LINK_LIVE ? "●  CONNECTED TO CAR"
-                : shown == LINK_DOWN ? "○  NOT CONNECTED" : "○  CONNECTING…");
-        linkView.setTextColor(setup || unsupported ? WARN : shown == LINK_LIVE ? ACCENT
-                : shown == LINK_DOWN ? LINK_BAD : MUTED);
-        linkView.setClickable(setup);
-        linkView.setBackgroundDrawable(setup ? pressable(0, NEUTRAL_PRESSED, 0) : null);
+        renderLink(setup, unsupported, shown);
 
         boolean bootBusy = BootService.running;
         long last = Prefs.lastSwitchAt(this);
+        boolean lastAtBoot = Prefs.lastSwitchAtBoot(this);
         Feedback f = Feedback.of(note, bootBusy, result, manual.pending(), shown == LINK_DOWN, setup, unsupported,
-                Prefs.bootSwitchFailed(this), last, Prefs.lastSwitchAtBoot(this));
-        feedback.setText(f.text);
+                Prefs.bootSwitchFailed(this), last, lastAtBoot);
         if (f.color != Feedback.KEEP) {
             feedback.setTextColor(f.color == Feedback.WARN ? WARN : f.color == Feedback.MUTED ? MUTED : resultColor);
         }
 
         boolean pending = manual.pending();
         boolean usable = !pending && !bootBusy && shown != LINK_DOWN;
-        switchButton.setText(pending ? "Sending…" : "Switch stop-start");
-        switchButton.setTextColor(usable ? TEXT : MUTED);
-        switchButton.setBackgroundDrawable(usable ? pressable(PRIMARY, PRIMARY_PRESSED, 0)
-                : pressable(NEUTRAL, NEUTRAL_PRESSED, 2));
 
         // A beta car profile reads the setting back: show that, not the model.
         Boolean reported = box.reportedOn();
@@ -663,9 +554,23 @@ public class MainActivity extends Activity implements CanBox.Listener {
         }
         boolean sent = sentShown != AssumedState.UNKNOWN;
         int assumed = reported != null ? (reported ? AssumedState.ON : AssumedState.OFF) : sent ? sentShown : model;
-        int stateColor = assumed == AssumedState.OFF ? TEXT : assumed == AssumedState.ON ? ACCENT : MUTED;
+
+        switchButton.setText(pending ? "Sending…" : "Switch stop-start");
+        int buttonColor = usable ? TEXT : DISABLED_TEXT;
+        switchButton.setTextColor(buttonColor);
+        switchBox.setBackgroundDrawable(usable ? pressable(PRIMARY, PRIMARY_PRESSED, 0)
+                : pressable(NEUTRAL, NEUTRAL_PRESSED, 2));
+        boolean subShown = assumed != AssumedState.UNKNOWN && !pending && !bootBusy;
+        switchSub.setVisibility(subShown ? View.VISIBLE : View.GONE);
+        switchSub.setText(assumed == AssumedState.ON ? "Turns it OFF" : "Turns it ON");
+        switchSub.setTextColor(buttonColor);
+
+        int stateColor = assumed == AssumedState.OFF ? ACCENT : assumed == AssumedState.ON ? TEXT : WARN;
         badge.setState(assumed);
-        stateCard.setBackgroundDrawable(shape(CARD, 20, 2, assumed == AssumedState.UNKNOWN ? CARD_EDGE : assumed == AssumedState.OFF ? OFF_EDGE : ACCENT));
+        stateCard.setBackgroundDrawable(shape(CARD, 20, 2, stateColor));
+        badge.setContentDescription("Stop-start " + AssumedState.name(assumed).toLowerCase(Locale.ROOT)
+                + (assumed == AssumedState.UNKNOWN ? ""
+                : reported != null ? ", from the car" : sent ? ", from the switch sent" : ", assumed"));
         assumedWord.setText(AssumedState.name(assumed).toUpperCase(Locale.ROOT));
         fitWord();
         assumedWord.setTextColor(stateColor);
@@ -678,6 +583,17 @@ public class MainActivity extends Activity implements CanBox.Listener {
             stateTag.setBackgroundDrawable(shape(0, 14, 2, tagColor));
             stateTag.setVisibility(View.VISIBLE);
         }
+        // The idle line, the last switch of this cycle, moves next to the tag; any other line stays where it is.
+        String time = f.idle && assumed != AssumedState.UNKNOWN
+                ? Feedback.clock(last) + " · " + (lastAtBoot ? "automatic" : "tap") : null;
+        String line = time != null || f.linkReason ? "" : f.text;
+        linkReason.setText(f.linkReason ? f.text : "");
+        linkReason.setVisibility(f.linkReason ? View.VISIBLE : View.GONE);
+        feedback.setText(line);
+        feedback.setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
+        switchTime.setText(time != null ? time : "");
+        switchTime.setVisibility(time != null ? View.VISIBLE : View.GONE);
+        tagRow.setVisibility(assumed == AssumedState.UNKNOWN ? View.GONE : View.VISIBLE);
         assumedHint.setText(Feedback.hint(assumed, reported != null, sent, usable, Prefs.applyAtBoot(this),
                 Prefs.canSetAssumed(this)));
         boolean unknown = reported == null && model == AssumedState.UNKNOWN;
@@ -686,15 +602,50 @@ public class MainActivity extends Activity implements CanBox.Listener {
         setRow.setVisibility(unknown && reported == null ? View.VISIBLE : View.GONE);
         renderOutlined(wrongButton, !unknown && free, TEXT, 0xFF4A5568);
         boolean canSet = unknown && free && Prefs.canSetAssumed(this);
-        // The colours of the state each one sets: green for on, white for off.
-        renderOutlined(setOnButton, canSet, ACCENT, ACCENT);
-        renderOutlined(setOffButton, canSet, TEXT, OFF_EDGE);
+        // The colours of the state each one sets: white for on, green for off.
+        renderOutlined(setOnButton, canSet, TEXT, OFF_EDGE);
+        renderOutlined(setOffButton, canSet, ACCENT, ACCENT);
         renderBoot();
+    }
+
+    /** The link pill: quiet while connected or connecting, filled when something needs a look. */
+    private void renderLink(boolean setup, boolean unsupported, int shown) {
+        String label;
+        int color;
+        Drawable bg = null;
+        if (setup) {
+            label = "○  SET UP YOUR CAR ›";
+            color = BG;
+            StateListDrawable s = new StateListDrawable();
+            s.addState(new int[]{android.R.attr.state_pressed}, shape(0xFFFFC560, 24, 0, 0));
+            s.addState(new int[]{}, shape(WARN, 24, 0, 0));
+            bg = s;
+        } else if (unsupported) {
+            label = "○  CAR NOT SUPPORTED";
+            color = WARN;
+            bg = shape(0x2EFFB02E, 24, 1, WARN);
+        } else if (shown == LINK_LIVE) {
+            label = "●  CONNECTED TO CAR";
+            color = ACCENT;
+        } else if (shown == LINK_DOWN) {
+            label = "○  NOT CONNECTED";
+            color = LINK_BAD;
+            bg = shape(0x2EFF6B5E, 24, 1, LINK_BAD);
+        } else {
+            label = "○  CONNECTING…";
+            color = MUTED;
+        }
+        linkView.setText(label);
+        linkView.setContentDescription("Link: " + label.substring(label.indexOf(' ')).trim().replace(" ›", "")
+                .toLowerCase(Locale.ROOT));
+        linkView.setTextColor(color);
+        linkView.setClickable(setup);
+        linkView.setBackgroundDrawable(bg);
     }
 
     private void renderOutlined(TextView button, boolean enabled, int color, int edge) {
         button.setEnabled(enabled);
-        button.setTextColor(enabled ? color : 0xFF5C6676);
+        button.setTextColor(enabled ? color : DISABLED_TEXT);
         button.setBackgroundDrawable(enabled ? outlined(edge) : dashed());
     }
 
@@ -727,7 +678,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private void fitWord() {
         int avail = assumedWord.getWidth() - assumedWord.getPaddingLeft() - assumedWord.getPaddingRight();
         if (avail <= 0) return;
-        float size = WORD_SP * getResources().getDisplayMetrics().scaledDensity;
+        float size = wordSp * getResources().getDisplayMetrics().scaledDensity;
         TextPaint tp = new TextPaint(assumedWord.getPaint());
         tp.setTextSize(size);
         CharSequence t = assumedWord.getText();
@@ -750,6 +701,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private void renderSwitch(Toggle t, boolean on) {
         t.word.setText(on ? "On" : "Off");
         t.word.setTextColor(on ? TEXT : MUTED);
+        t.row.setContentDescription(t.title + ": " + (on ? "on" : "off"));
         t.track.setBackgroundDrawable(shape(on ? PRIMARY_PRESSED : NEUTRAL_PRESSED, 16, 0, 0));
         t.knob.setBackgroundDrawable(shape(on ? TEXT : MUTED, 12, 0, 0));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(24), dp(24));
@@ -760,113 +712,77 @@ public class MainActivity extends Activity implements CanBox.Listener {
     }
 
     private View buildUi() {
-        LinearLayout left = new LinearLayout(this);
-        left.setOrientation(LinearLayout.VERTICAL);
-        // The switch card takes the space left over, but never less than its content: on a short screen the column
-        // scrolls instead of squeezing the card's lower rows to nothing.
-        ScrollView leftScroll = new ScrollView(this);
-        leftScroll.setFillViewport(true);
-        leftScroll.addView(left, new FrameLayout.LayoutParams(-1, -2));
+        wordSp = narrow ? 52 : 104;
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(narrow ? 16 : 32), 0, dp(narrow ? 16 : 32), dp(4));
+        addHeader(page);
 
-        addHeader(left);
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.VERTICAL);
+        switchBox = new LinearLayout(this);
+        switchBox.setOrientation(LinearLayout.VERTICAL);
+        switchBox.setGravity(Gravity.CENTER);
+        switchBox.setClickable(true);
+        // An overlay from another app must not be able to pass a tap through to the car.
+        switchBox.setFilterTouchesWhenObscured(true);
+        switchBox.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onSwitchTap();
+            }
+        });
+        switchButton = text("", narrow ? 22 : 26, TEXT, true);
+        switchButton.setGravity(Gravity.CENTER);
+        switchBox.addView(switchButton, new LinearLayout.LayoutParams(-2, -2));
+        switchSub = text("", 16, TEXT, false);
+        switchSub.setAlpha(0.7f);
+        switchSub.setGravity(Gravity.CENTER);
+        switchBox.addView(switchSub, new LinearLayout.LayoutParams(-2, -2));
+        actions.addView(switchBox, new LinearLayout.LayoutParams(-1, dp(narrow ? 72 : 168)));
+        View slot = secondarySlot();
 
-        LinearLayout.LayoutParams cardLp = narrow ? new LinearLayout.LayoutParams(-1, -2)
-                : new LinearLayout.LayoutParams(-1, 0, 1f);
-        cardLp.topMargin = dp(8);
-        left.addView(switchCard(), cardLp);
+        if (narrow) {
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
+            cardLp.topMargin = dp(8);
+            page.addView(stateCard(), cardLp);
+            LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(-1, -2);
+            actionsLp.topMargin = dp(8);
+            page.addView(actions, actionsLp);
+            LinearLayout.LayoutParams slotLp = new LinearLayout.LayoutParams(-1, dp(48));
+            slotLp.topMargin = dp(8);
+            page.addView(slot, slotLp);
+        } else {
+            LinearLayout body = new LinearLayout(this);
+            View card = stateCard();
+            // At least as tall as the actions beside it; it grows for a long hint or feedback line.
+            card.setMinimumHeight(dp(248));
+            body.addView(card, new LinearLayout.LayoutParams(0, -2, 5f));
+            LinearLayout.LayoutParams slotLp = new LinearLayout.LayoutParams(-1, dp(56));
+            slotLp.topMargin = dp(12);
+            actions.addView(slot, slotLp);
+            LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(0, -2, 7f);
+            actionsLp.leftMargin = dp(16);
+            body.addView(actions, actionsLp);
+            page.addView(body, new LinearLayout.LayoutParams(-1, -2));
+        }
 
-        LinearLayout row = settingsRow(left);
-        bootSwitch = addSetting(row, "Switch off at engine start",
-                "Sends one switch each time the engine starts.",
+        LinearLayout.LayoutParams bootLp = new LinearLayout.LayoutParams(-1, -2);
+        bootLp.topMargin = dp(8);
+        bootSwitch = addSetting(page, bootLp, "Switch off at engine start", "One switch each time the engine starts.",
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         toggleBoot();
                     }
                 });
+        addFooter(page);
 
-        final LinearLayout logCard = new LinearLayout(this);
-        logCard.setOrientation(LinearLayout.VERTICAL);
-        logCard.setPadding(dp(20), dp(narrow ? 0 : 16), dp(20), dp(16));
-        logCard.setBackgroundDrawable(shape(0xFF0F1319, 16, 1, CARD_EDGE));
-        final TextView logTitle = text("LOG", 12, MUTED, true);
-        logTitle.setLetterSpacing(0.16f);
-        logCard.addView(logTitle);
-        logScroll = new ScrollView(this);
-        if (narrow) {
-            // Collapsed behind its title row; a tap opens or closes it.
-            logTitle.setGravity(Gravity.CENTER_VERTICAL);
-            logTitle.setMinHeight(dp(48));
-            logTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            logTitle.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    logOpen = !logOpen;
-                    showLogOpen(logCard, logTitle);
-                    if (logOpen) renderLog();
-                }
-            });
-        }
-        logView = text("", 13, MUTED, false);
-        logView.setTypeface(Typeface.MONOSPACE);
-        logView.setLineSpacing(0, 1.2f);
-        logScroll.addView(logView);
-        if (narrow) {
-            // Inside the scrolling column: without this the column takes the drag and the log cannot be scrolled.
-            logScroll.setOnTouchListener(new View.OnTouchListener() {
-                @Override
-                public boolean onTouch(View v, MotionEvent e) {
-                    v.getParent().requestDisallowInterceptTouchEvent(true);
-                    return false;
-                }
-            });
-        }
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, 0, 1f);
-        scrollLp.topMargin = dp(8);
-        logCard.addView(logScroll, scrollLp);
-        stopSharePulse();
-        if (Telemetry.configured()) {
-            LinearLayout rule = new LinearLayout(this);
-            rule.setBackgroundColor(CARD_EDGE);
-            shareFill = new View(this);
-            shareFill.setBackgroundColor(ACCENT);
-            shareRest = new View(this);
-            rule.addView(shareFill, new LinearLayout.LayoutParams(0, -1, 0));
-            rule.addView(shareRest, new LinearLayout.LayoutParams(0, -1, 1));
-            LinearLayout.LayoutParams ruleLp = new LinearLayout.LayoutParams(-1, dp(2));
-            ruleLp.topMargin = dp(8);
-            logCard.addView(rule, ruleLp);
-            LinearLayout share = new LinearLayout(this);
-            share.setGravity(Gravity.CENTER_VERTICAL);
-            shareDot = new View(this);
-            share.addView(shareDot, new LinearLayout.LayoutParams(dp(8), dp(8)));
-            shareText = text("", 12, MUTED, false);
-            shareText.setSingleLine(true);
-            shareText.setEllipsize(TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams shareTextLp = new LinearLayout.LayoutParams(0, -2, 1f);
-            shareTextLp.leftMargin = dp(8);
-            share.addView(shareText, shareTextLp);
-            share.setPadding(0, dp(8), 0, 0);
-            logCard.addView(share, new LinearLayout.LayoutParams(-1, -2));
-        }
-
-        LinearLayout root = new LinearLayout(this);
+        // Only a guard: the wide layout fits the screen, the narrow one scrolls below the fold.
+        ScrollView root = new ScrollView(this);
         root.setBackgroundColor(BG);
-        if (narrow) {
-            root.setPadding(dp(16), dp(8), dp(16), dp(8));
-            LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(-1, -2);
-            logLp.topMargin = dp(8);
-            left.addView(logCard, logLp);
-            showLogOpen(logCard, logTitle);
-            root.addView(leftScroll, new LinearLayout.LayoutParams(-1, -1));
-        } else {
-            root.setOrientation(LinearLayout.HORIZONTAL);
-            root.setPadding(dp(32), dp(8), dp(32), dp(8));
-            root.addView(leftScroll, new LinearLayout.LayoutParams(0, -1, 3f));
-            LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(0, -1, 1f);
-            logLp.leftMargin = dp(24);
-            root.addView(logCard, logLp);
-        }
+        root.setFillViewport(true);
+        root.addView(page, new FrameLayout.LayoutParams(-1, -2));
         // The window's real width decides: split screen does not always come with a new configuration.
         root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
@@ -881,120 +797,159 @@ public class MainActivity extends Activity implements CanBox.Listener {
         return root;
     }
 
-    /** One row when wide; when narrow the title and the link state, then the version, Help and Settings. */
-    private void addHeader(LinearLayout left) {
+    /** Wide: the title, then Help, Settings and the link pill on one row. Narrow: the pill gets a row of its own. */
+    private void addHeader(LinearLayout page) {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setMinimumHeight(dp(48));
-        TextView title = text("NO START-STOP", 22, TEXT, true);
+        header.setMinimumHeight(dp(narrow ? 48 : 64));
+        TextView title = text("NO START-STOP", narrow ? 18 : 22, TEXT, true);
         title.setLetterSpacing(0.12f);
         title.setSingleLine(true);
-        header.addView(title);
-        String v = versionName();
-        // Release builds are named like "0.3.0"; local builds are "dev".
-        LinearLayout about = new LinearLayout(this);
-        about.setOrientation(LinearLayout.VERTICAL);
-        TextView version = text(Version.label(v), 14, MUTED, false);
-        version.setSingleLine(true);
-        about.addView(version);
-        TextView by = text("by Lleïr Borràs", 12, MUTED, false);
-        by.setSingleLine(true);
-        by.setEllipsize(TextUtils.TruncateAt.END);
-        about.addView(by);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        TextView helpView = headerLink("Help");
+        TextView helpView = headerLink("Help", HeaderIcon.HELP);
         helpView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 openOwn(HelpActivity.class);
             }
         });
-        TextView settingsView = headerLink("Settings");
+        TextView settingsView = headerLink("Settings", HeaderIcon.SETTINGS);
         settingsView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 openOwn(SettingsActivity.class);
             }
         });
+        // Shorter than the 64 dp header, so the buttons keep a gap to the status bar and the card below.
+        int h = dp(44);
+        header.addView(helpView, new LinearLayout.LayoutParams(-2, h));
+        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(-2, h);
+        settingsLp.leftMargin = dp(8);
+        header.addView(settingsView, settingsLp);
         linkView = text("", 16, MUTED, true);
         linkView.setSingleLine(true);
-        linkView.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
-        linkView.setPadding(dp(12), 0, dp(12), 0);
+        linkView.setGravity(Gravity.CENTER);
+        linkView.setPadding(dp(16), 0, dp(16), 0);
         linkView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 if (CanBox.setupDecision(MainActivity.this) == CarSetup.ASK) openOwn(SetupActivity.class);
             }
         });
-        LinearLayout.LayoutParams aboutLp = new LinearLayout.LayoutParams(0, -2, 1f);
-        aboutLp.leftMargin = dp(12);
         if (narrow) {
-            header.addView(linkView, new LinearLayout.LayoutParams(0, dp(48), 1f));
-            left.addView(header, new LinearLayout.LayoutParams(-1, -2));
-            LinearLayout second = new LinearLayout(this);
-            second.setGravity(Gravity.CENTER_VERTICAL);
-            aboutLp.leftMargin = 0;
-            second.addView(about, aboutLp);
-            second.addView(helpView, new LinearLayout.LayoutParams(-2, dp(48)));
-            second.addView(settingsView, new LinearLayout.LayoutParams(-2, dp(48)));
-            left.addView(second, new LinearLayout.LayoutParams(-1, -2));
+            page.addView(header, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams linkLp = new LinearLayout.LayoutParams(-1, dp(40));
+            linkLp.topMargin = dp(4);
+            page.addView(linkView, linkLp);
         } else {
-            header.addView(about, aboutLp);
-            header.addView(helpView, new LinearLayout.LayoutParams(-2, dp(48)));
-            header.addView(settingsView, new LinearLayout.LayoutParams(-2, dp(48)));
-            LinearLayout.LayoutParams linkLp = new LinearLayout.LayoutParams(-2, dp(48));
-            linkLp.leftMargin = dp(12);
-            header.addView(linkView, linkLp);
-            left.addView(header, new LinearLayout.LayoutParams(-1, -2));
+            // A fixed width, so Help and Settings stay put when the pill's label changes.
+            FrameLayout pillSlot = new FrameLayout(this);
+            pillSlot.addView(linkView, new FrameLayout.LayoutParams(-2, dp(48), Gravity.RIGHT | Gravity.CENTER_VERTICAL));
+            LinearLayout.LayoutParams slotLp = new LinearLayout.LayoutParams(dp(260), dp(48));
+            slotLp.leftMargin = dp(12);
+            header.addView(pillSlot, slotLp);
+            page.addView(header, new LinearLayout.LayoutParams(-1, -2));
         }
     }
 
-    private TextView headerLink(String label) {
-        TextView v = text(label, 16, TEXT, true);
+    private TextView headerLink(String label, int icon) {
+        TextView v = text(label, 15, TEXT, true);
         v.setGravity(Gravity.CENTER);
-        v.setPadding(dp(20), 0, dp(20), 0);
-        v.setMinHeight(dp(48));
-        v.setBackgroundDrawable(pressable(0, NEUTRAL_PRESSED, 0));
+        v.setPadding(dp(14), 0, dp(16), 0);
+        v.setMinHeight(dp(44));
+        v.setCompoundDrawables(new HeaderIcon(icon, TEXT, dp(18)), null, null, null);
+        v.setCompoundDrawablePadding(dp(8));
+        v.setContentDescription("Open " + label);
+        // Outlined like Close on the other screens.
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_pressed}, shape(NEUTRAL_PRESSED, 16, 2, OFF_EDGE));
+        s.addState(new int[]{}, shape(NEUTRAL, 16, 2, OFF_EDGE));
+        v.setBackgroundDrawable(s);
         return v;
     }
 
-    private void showLogOpen(LinearLayout logCard, TextView logTitle) {
-        logTitle.setText(logOpen ? "LOG  ▾" : "LOG  ▸");
-        logScroll.setVisibility(logOpen ? View.VISIBLE : View.GONE);
-        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) logCard.getLayoutParams();
-        lp.height = logOpen ? dp(200) : -2;
-        logCard.setLayoutParams(lp);
-    }
-
-    private LinearLayout settingsRow(LinearLayout left) {
-        LinearLayout row = new LinearLayout(this);
+    /** The version and the credit; a failed diagnostics send on the right, which opens Settings. */
+    private void addFooter(LinearLayout page) {
+        LinearLayout footer = new LinearLayout(this);
+        footer.setGravity(Gravity.CENTER_VERTICAL);
+        footer.setMinimumHeight(dp(narrow ? 40 : 28));
+        TextView by = text(Version.label(versionName()) + " · by Lleïr Borràs", 13, MUTED, false);
+        by.setSingleLine(true);
+        by.setEllipsize(TextUtils.TruncateAt.END);
+        footer.addView(by, new LinearLayout.LayoutParams(0, -2, 1f));
+        footerFail = text("", 13, WARN, false);
+        footerFail.setSingleLine(true);
+        footerFail.setGravity(Gravity.CENTER_VERTICAL);
+        footerFail.setPadding(dp(12), 0, 0, 0);
+        footerFail.setVisibility(View.GONE);
+        footerFail.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                openOwn(SettingsActivity.class);
+            }
+        });
+        footer.addView(footerFail, new LinearLayout.LayoutParams(-2, -1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(8);
-        left.addView(row, lp);
-        return row;
+        lp.topMargin = dp(4);
+        page.addView(footer, lp);
     }
 
-    private View switchCard() {
-        LinearLayout box = new LinearLayout(this);
-        stateCard = box;
-        box.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        box.setPadding(dp(narrow ? 16 : 24), dp(12), dp(narrow ? 16 : 20), dp(12));
+    /** A full-width setting row with a drawn switch on the right; the whole row is tappable. */
+    private Toggle addSetting(LinearLayout page, LinearLayout.LayoutParams lp, String title, String hint,
+            View.OnClickListener onClick) {
+        LinearLayout card = new LinearLayout(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(20), dp(8), dp(20), dp(8));
+        card.setBackgroundDrawable(pressable(CARD, NEUTRAL, 1));
+        card.setClickable(true);
+        card.setMinimumHeight(dp(narrow ? 64 : 72));
+        card.setOnClickListener(onClick);
+        LinearLayout label = new LinearLayout(this);
+        label.setOrientation(LinearLayout.VERTICAL);
+        label.addView(text(title, narrow ? 18 : 20, TEXT, true));
+        label.addView(text(hint, 14, MUTED, false));
+        card.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        LinearLayout words = new LinearLayout(this);
-        words.setOrientation(LinearLayout.VERTICAL);
-        box.addView(words, narrow ? new LinearLayout.LayoutParams(-1, -2)
-                : new LinearLayout.LayoutParams(0, -1, 1.4f));
+        Toggle t = new Toggle();
+        t.row = card;
+        t.title = title;
+        t.word = text("Off", 16, MUTED, true);
+        t.word.setGravity(Gravity.RIGHT);
+        t.word.setMinWidth(dp(32));
+        LinearLayout.LayoutParams wordLp = new LinearLayout.LayoutParams(-2, -2);
+        wordLp.leftMargin = dp(12);
+        card.addView(t.word, wordLp);
+        t.track = new FrameLayout(this);
+        t.knob = new View(this);
+        t.track.addView(t.knob);
+        LinearLayout.LayoutParams trackLp = new LinearLayout.LayoutParams(dp(56), dp(32));
+        trackLp.leftMargin = dp(8);
+        card.addView(t.track, trackLp);
+        page.addView(card, lp);
+        return t;
+    }
+
+    /** The label, the symbol and the state word, the tag row, the hint and the feedback line. */
+    private View stateCard() {
+        LinearLayout card = new LinearLayout(this);
+        stateCard = card;
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(narrow ? 16 : 20), dp(12), dp(narrow ? 16 : 20), dp(12));
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         badge = new StateBadge(this);
-        head.addView(badge, new LinearLayout.LayoutParams(dp(60), dp(60)));
+        int icon = dp(narrow ? 48 : 96);
+        head.addView(badge, new LinearLayout.LayoutParams(icon, icon));
         LinearLayout stack = new LinearLayout(this);
         stack.setOrientation(LinearLayout.VERTICAL);
-        TextView t = text("STOP-START", 14, MUTED, true);
+        TextView t = text("STOP-START", narrow ? 12 : 14, MUTED, true);
         t.setLetterSpacing(0.14f);
         stack.addView(t);
-        assumedWord = text("", WORD_SP, TEXT, true);
+        assumedWord = text("", wordSp, TEXT, true);
         assumedWord.setIncludeFontPadding(false);
         assumedWord.setSingleLine(true);
         assumedWord.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
@@ -1004,46 +959,61 @@ public class MainActivity extends Activity implements CanBox.Listener {
             }
         });
         stack.addView(assumedWord);
+        LinearLayout.LayoutParams stackLp = new LinearLayout.LayoutParams(0, -2, 1f);
+        stackLp.leftMargin = dp(narrow ? 12 : 16);
+        head.addView(stack, stackLp);
+        card.addView(head, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout tags = new LinearLayout(this);
+        tagRow = tags;
+        tags.setGravity(Gravity.CENTER_VERTICAL);
         stateTag = text("", 16, MUTED, true);
         stateTag.setLetterSpacing(0.08f);
         stateTag.setSingleLine(true);
         stateTag.setPadding(dp(12), dp(2), dp(12), dp(2));
         stateTag.setVisibility(View.GONE);
-        LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(-2, -2);
-        tagLp.topMargin = dp(6);
-        stack.addView(stateTag, tagLp);
-        LinearLayout.LayoutParams stackLp = new LinearLayout.LayoutParams(0, -2, 1f);
-        stackLp.leftMargin = dp(16);
-        head.addView(stack, stackLp);
-        words.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        tags.addView(stateTag, new LinearLayout.LayoutParams(-2, -2));
+        switchTime = text("", 14, MUTED, false);
+        switchTime.setSingleLine(true);
+        switchTime.setVisibility(View.GONE);
+        LinearLayout.LayoutParams tagsLp = new LinearLayout.LayoutParams(-1, -2);
+        tagsLp.topMargin = dp(6);
+        card.addView(tags, tagsLp);
+        if (narrow) {
+            // Its own line before the hint, so the hint's ellipsis can never cut the time.
+            LinearLayout.LayoutParams timeLp = new LinearLayout.LayoutParams(-1, -2);
+            timeLp.topMargin = dp(4);
+            card.addView(switchTime, timeLp);
+        } else {
+            LinearLayout.LayoutParams timeLp = new LinearLayout.LayoutParams(0, -2, 1f);
+            timeLp.leftMargin = dp(12);
+            tags.addView(switchTime, timeLp);
+        }
 
-        assumedHint = text("", 18, TEXT, false);
-        assumedHint.setLineSpacing(0, 1.1f);
+        linkReason = text("", narrow ? 16 : 20, REASON, false);
+        linkReason.setVisibility(View.GONE);
+        LinearLayout.LayoutParams reasonLp = new LinearLayout.LayoutParams(-1, -2);
+        reasonLp.topMargin = dp(6);
+        card.addView(linkReason, reasonLp);
+
+        assumedHint = text("", narrow ? 16 : 20, TEXT, false);
+        assumedHint.setMaxLines(2);
+        assumedHint.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(-1, -2);
-        hintLp.topMargin = dp(8);
-        words.addView(assumedHint, hintLp);
+        hintLp.topMargin = dp(6);
+        card.addView(assumedHint, hintLp);
 
-        feedback = text("", 18, MUTED, true);
-        feedback.setGravity(Gravity.BOTTOM);
-        LinearLayout.LayoutParams feedbackLp = narrow ? new LinearLayout.LayoutParams(-1, -2)
-                : new LinearLayout.LayoutParams(-1, 0, 1f);
-        feedbackLp.topMargin = dp(4);
-        words.addView(feedback, feedbackLp);
+        feedback = text("", 16, MUTED, true);
+        feedback.setVisibility(View.GONE);
+        LinearLayout.LayoutParams feedbackLp = new LinearLayout.LayoutParams(-1, -2);
+        feedbackLp.topMargin = dp(2);
+        card.addView(feedback, feedbackLp);
+        return card;
+    }
 
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.VERTICAL);
-        switchButton = text("", 24, TEXT, true);
-        switchButton.setGravity(Gravity.CENTER);
-        switchButton.setClickable(true);
-        switchButton.setMinHeight(dp(48));
-        switchButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                onSwitchTap();
-            }
-        });
-        actions.addView(switchButton, narrow ? new LinearLayout.LayoutParams(-1, dp(64))
-                : new LinearLayout.LayoutParams(-1, 0, 1f));
+    /** "Car shows the other state", or Started and Stopped while the state is unknown, in the same place. */
+    private View secondarySlot() {
+        FrameLayout slot = new FrameLayout(this);
         wrongButton = text("Car shows the other state", 16, MUTED, true);
         wrongButton.setGravity(Gravity.CENTER);
         wrongButton.setOnClickListener(new View.OnClickListener() {
@@ -1052,9 +1022,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
                 onWrongTap();
             }
         });
-        LinearLayout.LayoutParams wrongLp = new LinearLayout.LayoutParams(-1, dp(48));
-        wrongLp.topMargin = dp(8);
-        actions.addView(wrongButton, wrongLp);
+        slot.addView(wrongButton, new FrameLayout.LayoutParams(-1, -1));
 
         setRow = new LinearLayout(this);
         setOnButton = setButton("Started", AssumedState.ON);
@@ -1063,20 +1031,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         LinearLayout.LayoutParams offLp = new LinearLayout.LayoutParams(0, -1, 1f);
         offLp.leftMargin = dp(8);
         setRow.addView(setOffButton, offLp);
-        LinearLayout.LayoutParams setLp = new LinearLayout.LayoutParams(-1, dp(48));
-        setLp.topMargin = dp(8);
-        actions.addView(setRow, setLp);
-
-        if (narrow) {
-            LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(-1, -2);
-            actionsLp.topMargin = dp(12);
-            box.addView(actions, actionsLp);
-        } else {
-            LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(0, -1, 1f);
-            actionsLp.leftMargin = dp(24);
-            box.addView(actions, actionsLp);
-        }
-        return box;
+        slot.addView(setRow, new FrameLayout.LayoutParams(-1, -1));
+        return slot;
     }
 
     private TextView setButton(String label, final int state) {

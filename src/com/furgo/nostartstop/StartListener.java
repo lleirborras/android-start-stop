@@ -17,7 +17,7 @@ public class StartListener extends NotificationListenerService {
 
     @Override
     public void onListenerConnected() {
-        if (LINES.take(SystemClock.elapsedRealtime())) {
+        if (Prefs.listenerChanged(this, ListenerLog.CONNECTED) && LINES.take(SystemClock.elapsedRealtime())) {
             // Time asleep tells a rebind after the head unit woke from one right after it stopped the app.
             long asleep = (SystemClock.elapsedRealtime() - SystemClock.uptimeMillis()) / 1000;
             LogFile.append(this, "listener: connected, asleep " + asleep + " s since boot, " + DeviceWatch.facts(this));
@@ -27,7 +27,9 @@ public class StartListener extends NotificationListenerService {
 
     @Override
     public void onListenerDisconnected() {
-        if (LINES.take(SystemClock.elapsedRealtime())) LogFile.append(this, "listener: disconnected");
+        if (Prefs.listenerChanged(this, ListenerLog.DISCONNECTED) && LINES.take(SystemClock.elapsedRealtime())) {
+            LogFile.append(this, "listener: disconnected");
+        }
     }
 
     /** The user gave the app notification access. */

@@ -117,6 +117,16 @@ public class CarSetupTest {
         check("FYT label", CarSetup.choiceLabel("fyt:psa_raise"),
                 "PSA with a Raise CAN box, FYT head unit (beta, untested)");
         check("not listed label", CarSetup.choiceLabel("not_listed"), "My car is not listed");
+        check("PSA title", CarSetup.choiceTitle("psa_raise"), "PSA, Raise CAN box");
+        check("FYT title", CarSetup.choiceTitle("fyt:psa_raise"), "PSA, Raise box on FYT");
+        check("Microntek title", CarSetup.choiceTitle("microntek:psa_raise"), "PSA, Raise box on Microntek");
+        check("profile title", CarSetup.choiceTitle("profile:111"), "Profile 111: Raise, VW MQB");
+        check("not listed title", CarSetup.choiceTitle("not_listed"), "My car is not listed");
+        check("PSA sub", CarSetup.choiceSub("psa_raise"), "Tested on a Citroën Jumpy");
+        check("FYT sub", CarSetup.choiceSub("fyt:psa_raise"), "FYT head unit (Teyes, Joying…)");
+        check("Microntek sub", CarSetup.choiceSub("microntek:psa_raise"), "Microntek head unit (Dasaita, Xtrons…)");
+        check("profile sub", CarSetup.choiceSub("profile:111"), "Topway head unit");
+        check("not listed sub", CarSetup.choiceSub("not_listed"), "Nothing is sent to the car.");
         check("van detection", CarSetup.detectionLabel(VAN),
                 "The head unit is set up for profile 961: Raise, PSA and Opel.");
         check("no detection", CarSetup.detectionLabel(NONE), "The head unit does not say which car it is set up for.");
@@ -131,6 +141,24 @@ public class CarSetupTest {
                 "the head unit changed from profile 961 to profile 111 since it was confirmed");
         check("why not listed", CarSetup.why(VAN, "not_listed", VAN, STABLE), "the car is not listed");
         check("nothing to say when sent", CarSetup.why(VAN, "psa_raise", VAN, STABLE), null);
+
+        // Chips on a setup card, and the Confirm label.
+        check("matching tested card", CarSetup.chips(VAN, "psa_raise"), "[MATCHES THIS HEAD UNIT, TESTED]");
+        check("matching untested card", CarSetup.chips("fyt", "fyt:psa_raise"), "[MATCHES THIS HEAD UNIT, UNTESTED]");
+        check("mismatching card has no match chip", CarSetup.chips("fyt", "psa_raise"), "[TESTED]");
+        check("not listed has no chips", CarSetup.chips(VAN, "not_listed"), "[]");
+        check("no detection matches nothing", CarSetup.chips(NONE, "psa_raise"), "[TESTED]");
+        check("unknown code matches nothing", CarSetup.chips(FORD, "psa_raise"), "[TESTED]");
+        check("both matches nothing", CarSetup.chips("ambiguous", "fyt:psa_raise"), "[UNTESTED]");
+        check("profile matches its code", CarSetup.matches(VW, "profile:111"), true);
+        check("profile on the van", CarSetup.matches(VAN, "profile:111"), false);
+        check("Microntek matches", CarSetup.matches("microntek", "microntek:psa_raise"), true);
+        check("not listed never matches", CarSetup.matches(VAN, "not_listed"), false);
+        check("no detection still fits PSA", CarSetup.mismatch(NONE, "psa_raise"), null);
+        check("confirm without choice", CarSetup.confirmLabel(null, null), "Choose a CAN box");
+        check("confirm with warning", CarSetup.confirmLabel("psa_raise", "x"), "Use anyway");
+        check("confirm not listed", CarSetup.confirmLabel("not_listed", null), "Confirm: send nothing");
+        check("confirm plain", CarSetup.confirmLabel("psa_raise", null), "Confirm");
         System.out.println("CarSetupTest passed");
     }
 

@@ -22,6 +22,7 @@ import android.widget.Toast;
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
+import java.util.Locale;
 
 /**
  * The car setup and the switches that are not needed every drive. The main screen closes its link while this is
@@ -33,6 +34,7 @@ public class SettingsActivity extends Activity {
     private static final int CARD_EDGE = 0xFF232A35;
     private static final int TEXT = 0xFFEAEFF5;
     private static final int MUTED = 0xFF8792A2;
+    private static final int ACCENT = 0xFF35D6A0;
     private static final int WARN = 0xFFFFB02E;
     private static final int PRIMARY = 0xFF187A5A;
     private static final int PRIMARY_PRESSED = 0xFF1F8F6C;
@@ -53,6 +55,7 @@ public class SettingsActivity extends Activity {
     private Toggle withoutAdbSwitch;
     private Toggle engineGuessSwitch;
     private AlertDialog startDialog;
+    private TextView logSub;   // the diagnostics line in builds that can share diagnostics
 
     private LinearLayout updateCard;
     private TextView updateView;
@@ -69,6 +72,13 @@ public class SettingsActivity extends Activity {
         }
     };
 
+    private final Runnable shareChanged = new Runnable() {
+        @Override
+        public void run() {
+            renderLogSub();
+        }
+    };
+
     private final Runnable jobDone = new Runnable() {
         @Override
         public void run() {
@@ -80,6 +90,8 @@ public class SettingsActivity extends Activity {
         FrameLayout track;
         View knob;
         TextView word;
+        View row;        // read out as "<title>: on" or "off"
+        String title;
     }
 
     @Override
@@ -98,11 +110,16 @@ public class SettingsActivity extends Activity {
         renderSwitches();
         UpdateJob.onResult = jobDone;
         showStoredUpdate();
+        Telemetry.onChange = shareChanged;
+        Telemetry.refresh(this);
+        renderLogSub();
     }
 
     @Override
     protected void onPause() {
         if (UpdateJob.onResult == jobDone) UpdateJob.onResult = null;
+        if (Telemetry.onChange == shareChanged) Telemetry.onChange = null;
+        handler.removeCallbacks(shareChanged);
         super.onPause();
     }
 
@@ -116,7 +133,7 @@ public class SettingsActivity extends Activity {
     private View build() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(narrow ? 16 : 32), dp(8), dp(narrow ? 16 : 32), dp(16));
+        page.setPadding(dp(narrow ? 16 : 32), dp(8), dp(narrow ? 16 : 32), dp(24));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -182,17 +199,14 @@ public class SettingsActivity extends Activity {
                         toggleAutoUpdate();
                     }
                 });
-        betaSwitch = addSetting(first, "Beta program",
-                "Offers test builds before release. Leaving does not go back: you stay on the beta until the "
-                        + "next stable version.",
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        toggleBetaProgram();
-                    }
-                });
 
         section(second, "DATA");
+        logSub = linkCard(second, "Show log", "What the app saw and did.", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(SettingsActivity.this, LogActivity.class));
+            }
+        });
         if (Telemetry.configured()) {
             telemetrySwitch = addSetting(second, "Share diagnostics",
                     "Sends this app's log to the developer.",
@@ -213,6 +227,15 @@ public class SettingsActivity extends Activity {
                 });
 
         section(second, "BETA");
+        betaSwitch = addSetting(second, "Beta program",
+                "Offers test builds before release. Leaving does not go back: you stay on the beta until the "
+                        + "next stable version.",
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        toggleBetaProgram();
+                    }
+                });
         withoutAdbSwitch = addSetting(second, "Beta: reach the car without adb",
                 "Try it if the card says NOT CONNECTED.",
                 new View.OnClickListener() {
@@ -248,6 +271,7 @@ public class SettingsActivity extends Activity {
                             if (isFinishing()) return;
                             setContentView(build());
                             renderSwitches();
+                            renderLogSub();
                         }
                     });
                 }
@@ -277,60 +301,78 @@ public class SettingsActivity extends Activity {
         card.setPadding(dp(24), dp(16), dp(24), dp(20));
         card.setBackgroundDrawable(shape(CARD, 16, 1, CARD_EDGE));
 
-        final String detection = DeviceWatch.carDetection(this);
+        String detection = DeviceWatch.carDetection(this);
         String choice = Prefs.setupChoice(this);
+        String confirmed = Prefs.setupDetection(this);
         boolean beta = CanBox.betaBuild(this);
-        int decision = CarSetup.decide(detection, choice, Prefs.setupDetection(this), beta);
-        final String shown = decision == CarSetup.ASK ? CarSetup.suggestion(detection, choice, beta) : choice;
+        boolean ask = CarSetup.decide(detection, choice, confirmed, beta) == CarSetup.ASK;
         TextView reports = text(CarSetup.detectionLabel(detection), 16, TEXT, false);
         reports.setLineSpacing(0, 1.15f);
         card.addView(reports, new LinearLayout.LayoutParams(-1, -2));
+
         LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(-1, -2);
         nameLp.topMargin = dp(14);
-        card.addView(text("CAN box", 16, TEXT, true), nameLp);
-
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(10), dp(16), dp(10));
-        row.setMinimumHeight(dp(52));
-        row.setBackgroundDrawable(pressable(NEUTRAL, NEUTRAL_PRESSED, 2));
-        TextView label = text(shown == null ? "Choose your CAN box" : CarSetup.choiceLabel(shown), 16,
-                shown == null ? MUTED : TEXT, false);
-        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
-        row.addView(text("\u25BE", 22, TEXT, true));
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                CanBoxPicker.show(SettingsActivity.this, detection, shown, new CanBoxPicker.Done() {
-                    @Override
-                    public void picked(String picked) {
-                        Prefs.setSetup(SettingsActivity.this, picked, detection);
-                        log("car setup: confirmed " + CarSetup.choiceLabel(picked) + " for "
-                                + CarSetup.detectionName(detection)
-                                + (CarSetup.mismatch(detection, picked) != null ? ", which it does not match" : ""));
-                        setContentView(build());
-                    }
-                });
+        String state;
+        if (ask) {
+            card.addView(text("Not confirmed", 18, WARN, true), nameLp);
+            String why = CarSetup.why(detection, choice, confirmed, beta);
+            state = why == null || why.equals("not confirmed") ? "Nothing is sent to the car until you confirm."
+                    : "Nothing is sent: " + why + ".";
+        } else {
+            card.addView(text(CarSetup.choiceTitle(choice), 18, TEXT, true), nameLp);
+            LinearLayout row = new LinearLayout(this);
+            for (String label : CarSetup.chips(detection, choice)) {
+                if (label.startsWith("MATCHES")) addChip(row, label, ACCENT, 0x3335D6A0, 0);
+                else if (label.equals("TESTED")) addChip(row, label, ACCENT, 0, ACCENT);
+                else addChip(row, label, WARN, 0, WARN);
             }
-        });
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
-        rowLp.topMargin = dp(6);
-        card.addView(row, rowLp);
-
-        String state = decision == CarSetup.ASK ? "Not confirmed: nothing is sent. Pick it to confirm."
-                : CarSetup.mismatch(detection, choice) != null ? "Confirmed, although the head unit reports another."
-                : null;
+            if (row.getChildCount() > 0) {
+                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
+                rowLp.topMargin = dp(6);
+                card.addView(row, rowLp);
+            }
+            state = CarSetup.mismatch(detection, choice) != null ? "Confirmed, although the head unit reports another."
+                    : null;
+        }
         if (state != null) {
             TextView v = text(state, 15, WARN, false);
             v.setLineSpacing(0, 1.15f);
             LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(-1, -2);
-            vLp.topMargin = dp(8);
+            vLp.topMargin = dp(4);
             card.addView(v, vLp);
         }
+
+        TextView change = text("Change CAN box", 18, TEXT, true);
+        change.setGravity(Gravity.CENTER);
+        change.setFilterTouchesWhenObscured(true);
+        change.setBackgroundDrawable(ask ? pressable(PRIMARY, PRIMARY_PRESSED, 0) : pressable(NEUTRAL, NEUTRAL_PRESSED, 2));
+        change.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                startActivity(new Intent(SettingsActivity.this, SetupActivity.class)
+                        .putExtra(SetupActivity.EXTRA_CHANGE, true));
+            }
+        });
+        LinearLayout.LayoutParams changeLp = new LinearLayout.LayoutParams(-1, dp(56));
+        changeLp.topMargin = dp(14);
+        card.addView(change, changeLp);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(8);
         column.addView(card, lp);
+    }
+
+    private void addChip(LinearLayout row, String label, int color, int fill, int edge) {
+        TextView chip = text(label, 11, color, true);
+        chip.setLetterSpacing(0.06f);
+        chip.setGravity(Gravity.CENTER);
+        chip.setSingleLine(true);
+        chip.setPadding(dp(10), 0, dp(10), 0);
+        chip.setBackgroundDrawable(shape(fill, 12, edge != 0 ? 1 : 0, edge));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(24));
+        if (row.getChildCount() > 0) lp.leftMargin = dp(8);
+        chip.setContentDescription("Tag: " + label.toLowerCase(Locale.ROOT));
+        row.addView(chip, lp);
     }
 
     private void log(String line) {
@@ -522,6 +564,15 @@ public class SettingsActivity extends Activity {
         UpdateJob.schedule(this, false);
         Telemetry.refresh(this);
         renderSwitches();
+        renderLogSub();
+    }
+
+    private void renderLogSub() {
+        if (!Telemetry.configured()) return;
+        handler.removeCallbacks(shareChanged);
+        ShareStatus st = ShareLine.now(this);
+        logSub.setText(st.text);
+        if (st.recheckMs >= 0 && Telemetry.onChange == shareChanged) handler.postDelayed(shareChanged, st.recheckMs);
     }
 
     private void toggleWithoutAdb() {
@@ -573,6 +624,30 @@ public class SettingsActivity extends Activity {
         return title;
     }
 
+    /** A tappable card that opens another screen, with a chevron. Returns its sub-line. */
+    private TextView linkCard(LinearLayout column, String title, String hint, View.OnClickListener onClick) {
+        LinearLayout card = new LinearLayout(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(20), dp(12), dp(20), dp(12));
+        card.setBackgroundDrawable(pressable(CARD, NEUTRAL, 1));
+        card.setClickable(true);
+        card.setMinimumHeight(dp(72));
+        card.setOnClickListener(onClick);
+        LinearLayout label = new LinearLayout(this);
+        label.setOrientation(LinearLayout.VERTICAL);
+        label.addView(text(title, 18, TEXT, true));
+        TextView sub = text(hint, 16, MUTED, false);
+        label.addView(sub);
+        card.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams chevronLp = new LinearLayout.LayoutParams(-2, -2);
+        chevronLp.leftMargin = dp(12);
+        card.addView(text("\u203A", 28, TEXT, true), chevronLp);
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
+        cardLp.topMargin = dp(8);
+        column.addView(card, cardLp);
+        return sub;
+    }
+
     /** Adds a tappable setting card with a drawn switch to the column and returns the switch. */
     private Toggle addSetting(LinearLayout column, String title, String hint, View.OnClickListener onClick) {
         LinearLayout card = new LinearLayout(this);
@@ -590,6 +665,8 @@ public class SettingsActivity extends Activity {
         card.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
 
         Toggle t = new Toggle();
+        t.row = card;
+        t.title = title;
         t.word = text("Off", 16, MUTED, true);
         t.word.setGravity(Gravity.RIGHT);
         t.word.setMinWidth(dp(32));
@@ -612,6 +689,7 @@ public class SettingsActivity extends Activity {
     private void renderSwitch(Toggle t, boolean on) {
         t.word.setText(on ? "On" : "Off");
         t.word.setTextColor(on ? TEXT : MUTED);
+        t.row.setContentDescription(t.title + ": " + (on ? "on" : "off"));
         t.track.setBackgroundDrawable(shape(on ? PRIMARY_PRESSED : NEUTRAL_PRESSED, 16, 0, 0));
         t.knob.setBackgroundDrawable(shape(on ? TEXT : MUTED, 12, 0, 0));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(24), dp(24));
