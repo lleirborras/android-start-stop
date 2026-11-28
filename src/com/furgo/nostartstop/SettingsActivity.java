@@ -479,7 +479,7 @@ public class SettingsActivity extends Activity {
                         Ui.medium());
                 item.setGravity(Gravity.CENTER_VERTICAL);
                 item.setPadding(dp(20), 0, dp(20), 0);
-                item.setMinHeight(dp(56));
+                item.setMinHeight(dp(48));
                 return item;
             }
         });
