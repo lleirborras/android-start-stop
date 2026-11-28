@@ -1113,7 +1113,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
             }
         });
         slot.addView(ring, narrow ? new LinearLayout.LayoutParams(dp(160), -1)
-                : new LinearLayout.LayoutParams(-1, dp(220)));
+                : new LinearLayout.LayoutParams(-1, dp(204)));
 
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
@@ -1130,7 +1130,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
                 fitWord();
             }
         });
-        words.addView(assumedWord, new LinearLayout.LayoutParams(-1, -2));
+        // Wide, no wider than the symbol: a long word such as UNKNOWN shrinks instead of dwarfing it.
+        words.addView(assumedWord, new LinearLayout.LayoutParams(narrow ? -1 : dp(190), -2));
         stateTag = Ui.text(this, "", narrow ? 12 : 14, MUTED, Ui.medium());
         stateTag.setLetterSpacing(0.08f);
         stateTag.setSingleLine(true);
