@@ -16,7 +16,7 @@ find test -name '*.java' -exec javac -Xlint:all -Werror -d "$out" \
     src/com/furgo/nostartstop/BootFlow.java src/com/furgo/nostartstop/OtherUnits.java \
     src/com/furgo/nostartstop/CarProfile.java src/com/furgo/nostartstop/CarSetup.java \
     src/com/furgo/nostartstop/Detection.java src/com/furgo/nostartstop/SendGate.java \
-    src/com/furgo/nostartstop/ListenerLog.java src/com/furgo/nostartstop/LogLine.java {} +
+    src/com/furgo/nostartstop/ListenerLog.java src/com/furgo/nostartstop/DownloadUrl.java src/com/furgo/nostartstop/LogLine.java {} +
 java -cp "$out" com.furgo.nostartstop.ProtocolTest
 java -cp "$out" com.furgo.nostartstop.OtherUnitsTest
 java -cp "$out" com.furgo.nostartstop.CarProfileTest
@@ -38,6 +38,7 @@ java -cp "$out" com.furgo.nostartstop.VersionTest
 java -cp "$out" com.furgo.nostartstop.UpdateCheckTest
 java -cp "$out" com.furgo.nostartstop.TelemetryStoreTest
 java -cp "$out" com.furgo.nostartstop.ListenerLogTest
+java -cp "$out" com.furgo.nostartstop.DownloadUrlTest
 
 # next-version.sh: <branch> <latest tag> -> <expected tag, empty for no release>
 expect() {
