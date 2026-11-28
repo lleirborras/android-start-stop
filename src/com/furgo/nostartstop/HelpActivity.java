@@ -132,31 +132,32 @@ public class HelpActivity extends Activity {
     }
 
     private void stateCard(LinearLayout column) {
-        LinearLayout card = card(column, "Stop-start ring", null);
+        LinearLayout card = card(column, "Stop-start symbol", null);
         para(card, "The car does not report whether stop-start is on. The app works it out: the car turns stop-start on "
-                + "at every engine start, and each switch sent flips it. That is why the ring tags it ASSUMED. "
+                + "at every engine start, and each switch sent flips it. That is why the screen tags it ASSUMED. "
                 + "The instrument cluster is always right.");
-        item(card, "OFF / ON / UNKNOWN", "OFF, the goal, is a full green arc that glows. ON is a thin white line with "
-                + "a dot at its start. UNKNOWN is a short dashed amber arc. The word in the middle takes the same "
-                + "colour. The ring is dimmed while the app cannot reach the car.");
+        item(card, "OFF / ON / UNKNOWN", "The stop-start symbol, the \"A\" in a circular arrow, on a soft glow: "
+                + "struck through and green for OFF, the goal; plain and white for ON; a dashed amber ring with \"?\" "
+                + "for UNKNOWN. The word beside it takes the same colour. The symbol is dimmed while the app cannot "
+                + "reach the car.");
         item(card, "The tag and the time", "Under the word. ASSUMED: what the app works out. FROM THE CAR: read back "
                 + "from the car (beta profiles). SENT: a switch went out while the app did not follow the ignition, "
-                + "so the ring shows what that switch implies until the next ignition off. Under the tag: the time "
+                + "so the screen shows what that switch implies until the next ignition off. Beside the tag: the time "
                 + "of the last switch in this ignition cycle, and whether it was automatic or a tap.");
         item(card, "UNKNOWN", "The app did not follow the ignition: Switch off at engine start is off, the ignition "
                 + "was switched off, the head unit restarted, or the app gets no power messages from the head unit.");
         item(card, "Switch stop-start", "Sends one switch to the car, the same command as the car's own menu. Check "
                 + "the instrument cluster after it. Under its label: what a tap does, Turns it OFF or Turns it ON. "
                 + "While it waits for the car it says Sending… with an amber bar along its bottom.");
-        item(card, "Hold the ring", "Touch and hold the ring for under a second to switch, the same as the button: a "
-                + "line runs around the ring while you hold. Let go early and nothing is sent. A short tap does "
+        item(card, "Hold the symbol", "Touch and hold the symbol for under a second to switch, the same as the "
+                + "button: a thin circle fills around it while you hold. Let go early and nothing is sent. A short tap does "
                 + "nothing.");
         item(card, "The line above the button", "One line: what just happened, such as Sent at 14:50, or what to do "
                 + "next.");
         item(card, "Started / Stopped", "Shown while the state is unknown. Tap what the instrument cluster shows: "
                 + "Started if stop-start is on, Stopped if it is off. Sends nothing to the car. Greyed out while the app "
                 + "cannot follow the ignition.");
-        item(card, "Car shows the other state", "Tap it when the instrument cluster disagrees with the ring. It flips "
+        item(card, "Car shows the other state", "Tap it when the instrument cluster disagrees with the screen. It flips "
                 + "the shown state and writes a line to the log, up to a daily limit. Sends nothing to the car.");
     }
 
@@ -333,7 +334,7 @@ public class HelpActivity extends Activity {
         item(card, "\"This app may be harmful\" when installing or updating", "Google Play Protect shows this for "
                 + "apps it does not know; this one is not on Google Play. Tap Install anyway. If an update stopped "
                 + "there, tap Install again. To stop the prompt, turn off Scan apps with Play Protect in the Play Store.");
-        item(card, "NOT CONNECTED", "The app cannot reach the head unit's car interface. The ring is dimmed, the "
+        item(card, "NOT CONNECTED", "The app cannot reach the head unit's car interface. The symbol is dimmed, the "
                 + "switch button is grey and nothing is sent. It only works on Topway head units. If the log shows "
                 + "TWUtil unavailable, try Beta: reach the car without adb, or with adb run adb shell settings put "
                 + "global hidden_api_policy 1.");
@@ -343,7 +344,7 @@ public class HelpActivity extends Activity {
         item(card, "Nothing happens at engine start", "Check that Switch off at engine start is on, and that the app "
                 + "was running: open it once and leave it on screen when you switch the ignition off, or turn "
                 + "Background start on. The log shows \"wake\" and \"auto:\" lines when the app saw the engine start.");
-        item(card, "Stop-start is on though the ring says OFF", "Tap Car shows the other state, then Switch stop-start "
+        item(card, "Stop-start is on though the screen says OFF", "Tap Car shows the other state, then Switch stop-start "
                 + "once.");
     }
 

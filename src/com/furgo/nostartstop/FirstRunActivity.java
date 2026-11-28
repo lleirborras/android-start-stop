@@ -26,7 +26,7 @@ public class FirstRunActivity extends Activity {
     private boolean narrow;
     private int[] steps;
     private int index;
-    private boolean automatic = true;   // the automatic step's switch, on by default; stored on Next
+    private boolean automatic;   // the automatic step's switch: as stored, on for a fresh install; stored on Next
     private boolean askedBackground;
     private AlertDialog startDialog;
 
@@ -37,9 +37,10 @@ public class FirstRunActivity extends Activity {
         density = getResources().getDisplayMetrics().density;
         narrow = getResources().getConfiguration().screenWidthDp < Ui.NARROW_DP;
         steps = FirstRun.steps(Telemetry.configured(), Prefs.telemetryAnswered(this));
+        automatic = FirstRun.automaticShown(Prefs.applyAtBootStored(this));
         if (savedInstanceState != null) {
             index = Math.min(savedInstanceState.getInt(STATE_INDEX), steps.length - 1);
-            automatic = savedInstanceState.getBoolean(STATE_AUTO, true);
+            automatic = savedInstanceState.getBoolean(STATE_AUTO, automatic);
             askedBackground = savedInstanceState.getBoolean(STATE_ASKED);
         }
     }
