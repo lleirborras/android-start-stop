@@ -55,8 +55,10 @@ final class DeviceWatch {
         return BootId.facts(count, SystemClock.elapsedRealtime()) + ", " + networkNow(c);
     }
 
-    /** Version name of the vendor app com.tw.car, which names the CAN box profile, or null when it is absent. */
+    /** Version name of the vendor app com.tw.car, which names the CAN box profile, or null when it is absent or not a system app. */
     static String vendorCarVersion(Context c) {
+        // A user-installed app could take the package name and pick the profile the app drives.
+        if (!installed(c, CarProfile.VENDOR_PACKAGE)) return null;
         try {
             return c.getPackageManager().getPackageInfo(CarProfile.VENDOR_PACKAGE, 0).versionName;
         } catch (Throwable e) {

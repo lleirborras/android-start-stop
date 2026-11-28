@@ -28,7 +28,6 @@ final class Updater {
     private static final String LATEST_URL = "https://api.github.com/repos/" + REPO + "/releases/latest";
     // Pre-releases are left out of releases/latest; this lists them too, newest first.
     private static final String RECENT_URL = "https://api.github.com/repos/" + REPO + "/releases?per_page=20";
-    private static final String DOWNLOAD_PREFIX = "https://github.com/" + REPO + "/releases/download/";
     private static final int MAX_APK_BYTES = 20 * 1024 * 1024;
 
     static final class Release {
@@ -83,7 +82,7 @@ final class Updater {
         JSONArray assets = release.getJSONArray("assets");
         for (int i = 0; i < assets.length(); i++) {
             String url = assets.getJSONObject(i).getString("browser_download_url");
-            if (url.startsWith(DOWNLOAD_PREFIX) && url.endsWith(".apk")) return new Release(tag, url);
+            if (DownloadUrl.valid(url) && url.endsWith(".apk")) return new Release(tag, url);
         }
         throw new NoApkException("release " + tag + " has no APK");
     }
@@ -105,7 +104,7 @@ final class Updater {
      * Android itself rejects an APK that is not signed with the same key as the installed app.
      */
     static void install(Context context, Release release) throws IOException {
-        if (!release.apkUrl.startsWith(DOWNLOAD_PREFIX)) throw new IOException("unexpected download URL");
+        if (!DownloadUrl.valid(release.apkUrl)) throw new IOException("unexpected download URL");
         PackageInstaller installer = context.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params =
                 new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);

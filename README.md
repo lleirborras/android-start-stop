@@ -243,27 +243,20 @@ The switch only appears in builds made with a PostHog key. Release builds get it
 **Show log** in **Settings** opens the Log screen: the last 200 lines of this file, with the time but not the date, the newest at the bottom. It reads the file again every 2 seconds and follows new lines while you are at the bottom. Lines about a failure or an error are amber. Two buttons next to **Close** take it off the head unit, and nothing leaves without a tap on one of them:
 
 - **Share** hands the newest 2000 lines (at most about 400 KB, the newest kept) as plain text to an app you pick, for example a mail or messaging app, with the subject `No Start-Stop log <version>`.
-- **Save to Download** (Android 10 and later, **Save** in split screen) writes the whole log, the older `nostartstop.log.1` first when it exists, to `Download/nostartstop-<yyyyMMdd-HHmm>.log` on the head unit's storage, and says where. It needs no storage permission. Older Android versions do not show it: copy the file below instead.
+- **Save to Download** (Android 10 and later, **Save** in split screen) writes the whole log, the older `nostartstop.log.1` first when it exists, to `Download/nostartstop-<yyyyMMdd-HHmm>.log` on the head unit's storage, and says where. It needs no storage permission. Older Android versions do not show it: use **Share** there.
 
-The app writes every line, from the screen and from its background services, to a text file:
+The app writes every line, from the screen and from its background services, to `nostartstop.log` in its private storage, where other apps and the head unit's file manager cannot read it: with **Record car data** on it may hold vehicle details. When it passes 512 KB it is renamed to `nostartstop.log.1` and a new file is started. Versions before this one kept it in `Android/data/com.furgo.nostartstop/files/`; the first start of this version moves up to its newest 512 KB into private storage and always deletes the old files.
 
-```
-Android/data/com.furgo.nostartstop/files/nostartstop.log
-```
+The only ways out are the Log screen's buttons:
 
-on the head unit's internal storage (full path `/storage/emulated/0/Android/data/com.furgo.nostartstop/files/nostartstop.log`). When it passes 512 KB it is renamed to `nostartstop.log.1` and a new file is started.
-
-To copy it without adb and without the Log screen's buttons:
-
-1. Plug a pendrive into the head unit.
-2. Open the head unit's file manager and go to internal storage, then `Android/data/com.furgo.nostartstop/files/`.
-3. Copy `nostartstop.log` to the pendrive.
+1. Open **Settings** → **Show log**.
+2. Tap **Save to Download** (Android 10 and later), then copy `Download/nostartstop-….log` to a pendrive with the head unit's file manager; or tap **Share** and pick a mail or messaging app.
 
 Each line has a date and time. Lines to look for:
 
 - `app opened, version …, android … (sdk …), <model>, display 1920x720, 240 dpi, boot count 7, up 42 s, network up (wifi), car app 961_0000_260130, profile 961 (Raise, PSA and Opel, tested)`: app and Android version, the head unit's model name, its screen size in pixels and density, how many times the head unit has booted, seconds since it booted, the network state, and the version of the vendor car app `com.tw.car` with the CAN box profile it names. `boot count unknown` before Android 7. The profile line says `untested` for a profile whose stop-start command is only read from vendor code, `no stop-start command known` for any other, and `car app not found` without the vendor app. The app still sends only the PSA command; see [docs/vendor-profiles.md](docs/vendor-profiles.md).
 - `TWUtil open` / `TWUtil unavailable: …`: whether the head unit's MCU link works. With **Record car data** on, `TWUtil open, CAN box only (engine and unit ids refused: …)` means the head unit refused the engine and unit messages; the switch works the same.
-- `status 00 4A …`: the raw settings frame (id 56) from the CAN box, logged whenever it changes.
+- `status 00 4A …`: the raw settings frame (id 56) from the CAN box, logged whenever it changes, at most 200 lines per 24 hours.
 - `function 05 12 02 01 (stop-start field=2)`: the CAN box function frame (id 57), asked for after the first status frame when the link opens and 1.5 and 5 seconds after each switch, logged when it changes since the app started (at most 40 lines each time the app connects). The field is a candidate for the real stop-start state (1 on, 2 off, 0 not reported); it is not verified and the app does not use it.
 - `frame <id> …`: any other CAN box frame, only while **Record car data** is on. Logged when it changes, at most 20 lines per frame id, 64 frame ids and 2000 lines in total each time the app connects, so a frame that rarely changes is still recorded after the busy ones reached their 20. Frames 51 (trip computer), 81 and 125 are left out: they change every second while driving. The automatic switch never records them.
 - `engine rpm=… speed=…` and `battery 12.34 V`: only while **Record car data** is on, except that `watch: battery …` is logged whenever **Switch off at engine start** is on, and the screen's own `battery …` line is then left out, since it would repeat the same readings. Logged when they change noticeably, at most one of each every 10 seconds and 100 of each each time the app connects. `rpm=?` means the head unit reported it as invalid.
@@ -276,7 +269,7 @@ Each line has a date and time. Lines to look for:
 - `screen off, up … s` / `screen on, up … s`, `network up (…)` / `network down`: while the app is open, at most 50 network lines each time the app starts.
 - `shutdown, up … s`: the head unit shut down cleanly. Android 9 and later only tell the app while it is running (open or in the background), so on those a missing line does not prove a power cut.
 
-With adb the same file is at `adb pull /sdcard/Android/data/com.furgo.nostartstop/files/nostartstop.log`.
+adb cannot pull the private file from a release build: use **Save to Download**, then `adb pull /sdcard/Download/nostartstop-….log`.
 
 ## How it works
 
@@ -378,7 +371,7 @@ Merging a pull request into `master` publishes a release automatically, dependin
 | `fix/`, `perf/` | patch | `v0.3.1` → `v0.3.2` |
 | anything else (`ci/`, `docs/`, `chore/`, `refactor/`, `test/`, `renovate/`, …) | no release | |
 
-The release is tagged `vX.Y.Z` on the merge commit and has `nostartstop-vX.Y.Z.apk` attached. Its notes are the pull request's title and description, so write the description as a changelog for someone installing the APK. Commits pushed straight to `master` without a pull request do not release.
+The release is tagged `vX.Y.Z` on the merge commit and has `nostartstop-vX.Y.Z.apk` attached. Its notes are the pull request's title and description, so write the description as a changelog for someone installing the APK. Only the repository owner's pull requests are used that way: an author can still edit a merged pull request, so anyone else's gets GitHub's generated notes. Commits pushed straight to `master` without a pull request do not release.
 
 Runs for `master` wait in a queue and go one at a time, so pull requests merged quickly one after another each get their own release. A run does not release when the latest tag already contains its commit: a queued run that started after a later merge's run, or a re-run of a run that already released.
 
