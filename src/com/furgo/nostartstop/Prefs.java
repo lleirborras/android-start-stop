@@ -44,6 +44,7 @@ final class Prefs {
     static Runnable onAssumedChanged;
     private static final String BOOT_ID = "boot_id";
     private static final String BOOT_ID_SEEN = "boot_id_seen";
+    private static final String LISTENER_STATE = "listener_state", LISTENER_BOOT = "listener_boot";
     private static final long BOOT_SEEN_EVERY_MS = 60_000;
     private static String currentBoot;
     private static boolean bootStored;
@@ -81,6 +82,17 @@ final class Prefs {
             prefs(c).edit().putString(BOOT_ID, currentBoot).putLong(BOOT_ID_SEEN, elapsed).apply();
         }
         return currentBoot;
+    }
+
+    /** Records a listener state for the log; true when it differs from the one last logged in this boot. */
+    static synchronized boolean listenerChanged(Context c, String state) {
+        String boot = currentBoot(c);
+        SharedPreferences p = prefs(c);
+        if (!ListenerLog.changed(p.getString(LISTENER_STATE, null), p.getString(LISTENER_BOOT, null), state, boot)) {
+            return false;
+        }
+        p.edit().putString(LISTENER_STATE, state).putString(LISTENER_BOOT, boot).apply();
+        return true;
     }
 
     /**
