@@ -6,7 +6,7 @@ import android.provider.Settings;
 /**
  * Android's animator duration scale, read at the start of each animation. Animators already scale their durations by
  * it; at 0 the screens jump to the end state instead of starting one. Timers that change behaviour, such as the hold
- * of the ring, never depend on it.
+ * of the symbol, never depend on it.
  */
 final class Motion {
     private Motion() {
