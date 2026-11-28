@@ -2,14 +2,11 @@ package com.furgo.nostartstop;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.content.Intent;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.StateListDrawable;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
-import android.util.TypedValue;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -17,39 +14,36 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
- * The car setup and the switches that are not needed every drive. The main screen closes its link while this is
- * shown and reads the switches again when it comes back, so a switch here only stores and logs.
+ * Every switch, in groups with the most used first: the automatic switch, the car, diagnostics, updates and beta.
+ * The main screen closes its link while this is shown and reads the switches again when it comes back, so a switch
+ * here only stores and logs.
  */
 public class SettingsActivity extends Activity {
     /** Names a row to scroll to and flash, for a fix on the main screen. */
     static final String EXTRA_ROW = "row";
     static final String ROW_WITHOUT_ADB = "without_adb", ROW_BACKGROUND_START = "background_start";
-    private static final int BG = 0xFF0B0E13;
-    private static final int CARD = 0xFF151A22;
-    private static final int CARD_EDGE = 0xFF232A35;
-    private static final int TEXT = 0xFFEAEFF5;
-    private static final int MUTED = 0xFF8792A2;
-    private static final int ACCENT = 0xFF35D6A0;
-    private static final int WARN = 0xFFFFB02E;
-    private static final int PRIMARY = 0xFF187A5A;
-    private static final int PRIMARY_PRESSED = 0xFF1F8F6C;
-    private static final int NEUTRAL = 0xFF1D2430;
-    private static final int NEUTRAL_PRESSED = 0xFF2B3544;
-    private static final int OFF_EDGE = 0xFF5B6678;
-    private static final int NARROW_DP = 900;
+    private static final int TEXT = Ui.TEXT;
+    private static final int MUTED = Ui.MUTED;
+    private static final int ACCENT = Ui.ACCENT;
+    private static final int WARN = Ui.WARN;
+    private static final long FLASH_MS = 600;
     private static final long REVERT_MS = 4000;
 
     private final Handler handler = new Handler();
     private float density;
     private boolean narrow;
+    private String flashRow;   // the row a fix on the main screen asked for, until it has flashed
+    private final Map<String, View> rows = new HashMap<String, View>();
+    private Toggle bootSwitch;
     private Toggle startSwitch;
     private Toggle captureSwitch;
     private Toggle autoUpdateSwitch;
@@ -60,7 +54,7 @@ public class SettingsActivity extends Activity {
     private AlertDialog startDialog;
     private TextView logSub;   // the diagnostics line in builds that can share diagnostics
 
-    private LinearLayout updateCard;
+    private View updateCard;
     private TextView updateView;
     private boolean updateBusy;
     private String updateLabel;      // what the update card shows, kept across a rebuild of the screen
@@ -90,8 +84,7 @@ public class SettingsActivity extends Activity {
     };
 
     private static final class Toggle {
-        FrameLayout track;
-        View knob;
+        Ui.Switch track;
         TextView word;
         View row;        // read out as "<title>: on" or "off"
         String title;
@@ -102,7 +95,8 @@ public class SettingsActivity extends Activity {
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         density = getResources().getDisplayMetrics().density;
-        narrow = getResources().getConfiguration().screenWidthDp < NARROW_DP;
+        narrow = getResources().getConfiguration().screenWidthDp < Ui.NARROW_DP;
+        if (savedInstanceState == null) flashRow = getIntent().getStringExtra(EXTRA_ROW);
     }
 
     @Override
@@ -134,30 +128,31 @@ public class SettingsActivity extends Activity {
     }
 
     private View build() {
+        rows.clear();
+        int side = dp(narrow ? 16 : 32);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(narrow ? 16 : 32), dp(8), dp(narrow ? 16 : 32), dp(24));
+        page.setPadding(side, 0, side, dp(24));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setMinimumHeight(dp(44));
-        TextView title = text("SETTINGS", 22, TEXT, true);
+        TextView title = Ui.text(this, "SETTINGS", narrow ? 16 : 20, TEXT, Ui.medium());
         title.setLetterSpacing(0.12f);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView close = text("Close", 16, TEXT, true);
+        TextView close = Ui.text(this, "Close", 16, TEXT, Ui.medium());
         close.setGravity(Gravity.CENTER);
-        close.setPadding(dp(28), 0, dp(28), 0);
-        close.setBackgroundDrawable(shape(NEUTRAL, 16, 2, OFF_EDGE));
+        close.setPadding(dp(24), 0, dp(24), dp(Ui.shadowDp()));
+        close.setBackgroundDrawable(Ui.neutral(this));
         close.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
             }
         });
-        header.addView(close, new LinearLayout.LayoutParams(-2, dp(48)));
-        page.addView(header, new LinearLayout.LayoutParams(-1, -2));
+        header.addView(close, new LinearLayout.LayoutParams(-2, dp(48 + Ui.shadowDp())));
+        page.addView(header, new LinearLayout.LayoutParams(-1, dp(64)));
 
-        // Two columns of cards on a wide screen, one below NARROW_DP.
+        // Two columns of groups on a wide screen, one below Ui.NARROW_DP.
         LinearLayout first = new LinearLayout(this);
         first.setOrientation(LinearLayout.VERTICAL);
         LinearLayout second = first;
@@ -174,11 +169,15 @@ public class SettingsActivity extends Activity {
             page.addView(first, new LinearLayout.LayoutParams(-1, -2));
         }
 
-        section(first, "CAR");
-        carCard(first);
-
-        section(first, "STARTING");
-        startSwitch = addSetting(first, "Background start", StartListener.available(this)
+        LinearLayout automatic = group(first, "AUTOMATIC");
+        bootSwitch = addSetting(automatic, "Switch off at engine start", "One switch each time the engine starts.",
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        toggleBoot();
+                    }
+                });
+        startSwitch = addSetting(automatic, "Background start", StartListener.available(this)
                         ? "Starts the app when the head unit powers on." : "Not allowed by this head unit.",
                 new View.OnClickListener() {
                     @Override
@@ -186,32 +185,13 @@ public class SettingsActivity extends Activity {
                         onStartTap();
                     }
                 });
+        rows.put(ROW_BACKGROUND_START, startSwitch.row);
 
-        section(first, "UPDATES");
-        updateView = actionCard(first, "Installed: " + versionLabel(), new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                onUpdateClick();
-            }
-        });
-        autoUpdateSwitch = addSetting(first, "Check for updates automatically",
-                "Once a day. Never installs by itself.",
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        toggleAutoUpdate();
-                    }
-                });
+        carCard(group(first, "YOUR CAR"));
 
-        section(second, "DATA");
-        logSub = linkCard(second, "Show log", "What the app saw and did.", new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(SettingsActivity.this, LogActivity.class));
-            }
-        });
+        LinearLayout data = group(second, "DIAGNOSTICS");
         if (Telemetry.configured()) {
-            telemetrySwitch = addSetting(second, "Share diagnostics",
+            telemetrySwitch = addSetting(data, "Share diagnostics",
                     "Sends this app's log to the developer.",
                     new View.OnClickListener() {
                         @Override
@@ -220,7 +200,13 @@ public class SettingsActivity extends Activity {
                         }
                     });
         }
-        captureSwitch = addSetting(second, "Record car data",
+        logSub = linkRow(data, "Show log", "What the app saw and did.", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(SettingsActivity.this, LogActivity.class));
+            }
+        });
+        captureSwitch = addSetting(data, "Record car data",
                 "Logs raw car data. May include vehicle details.",
                 new View.OnClickListener() {
                     @Override
@@ -229,8 +215,22 @@ public class SettingsActivity extends Activity {
                     }
                 });
 
-        section(second, "BETA");
-        betaSwitch = addSetting(second, "Beta program",
+        LinearLayout updates = group(second, "UPDATES");
+        updateView = actionRow(updates, "Installed: " + versionLabel(), new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onUpdateClick();
+            }
+        });
+        autoUpdateSwitch = addSetting(updates, "Check for updates automatically",
+                "Once a day. Never installs by itself.",
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        toggleAutoUpdate();
+                    }
+                });
+        betaSwitch = addSetting(updates, "Beta program",
                 "Offers test builds before release. Leaving does not go back: you stay on the beta until the "
                         + "next stable version.",
                 new View.OnClickListener() {
@@ -239,15 +239,18 @@ public class SettingsActivity extends Activity {
                         toggleBetaProgram();
                     }
                 });
-        withoutAdbSwitch = addSetting(second, "Beta: reach the car without adb",
-                "Try it if the card says NOT CONNECTED.",
+
+        LinearLayout beta = group(second, "BETA");
+        withoutAdbSwitch = addSetting(beta, "Beta: reach the car without adb",
+                "Try it if the main screen says NOT CONNECTED.",
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         toggleWithoutAdb();
                     }
                 });
-        if (CanBox.betaBuild(this)) engineGuessSwitch = addSetting(second, "Beta: guess the engine start",
+        rows.put(ROW_WITHOUT_ADB, withoutAdbSwitch.row);
+        if (CanBox.betaBuild(this)) engineGuessSwitch = addSetting(beta, "Beta: guess the engine start",
                 "Switch 15 s after ignition on when the head unit gives no engine speed.",
                 new View.OnClickListener() {
                     @Override
@@ -260,13 +263,13 @@ public class SettingsActivity extends Activity {
         else drawUpdate();
 
         final ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
+        scroll.setBackgroundDrawable(Ui.page());
         scroll.addView(page, new FrameLayout.LayoutParams(-1, -2));
         // The window's real width decides: split screen does not always come with a new configuration.
         scroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
-                if (r > l && (r - l < dp(NARROW_DP)) != narrow) {
+                if (r > l && (r - l < dp(Ui.NARROW_DP)) != narrow) {
                     narrow = !narrow;
                     scroll.post(new Runnable() {
                         @Override
@@ -280,9 +283,35 @@ public class SettingsActivity extends Activity {
                 }
             }
         });
+        if (flashRow != null && rows.containsKey(flashRow)) {
+            final View row = rows.get(flashRow);
+            flashRow = null;
+            // After the screen's opening transition, so the flash is seen.
+            scroll.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    flash(scroll, row);
+                }
+            }, 350);
+        }
         // Drops taps while another app's window covers this one.
         scroll.setFilterTouchesWhenObscured(true);
         return scroll;
+    }
+
+    /** Brings a row a fix asked for into view and outlines it in green for FLASH_MS. */
+    private void flash(ScrollView scroll, final View row) {
+        Rect r = new Rect();
+        row.getDrawingRect(r);
+        scroll.offsetDescendantRectToMyCoords(row, r);
+        scroll.smoothScrollTo(0, Math.max(0, r.top - dp(48)));
+        row.setBackgroundDrawable(Ui.shape(this, 0x1435D6A0, 12, 2, ACCENT));
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                row.setBackgroundDrawable(Ui.ghost(SettingsActivity.this, false));
+            }
+        }, FLASH_MS);
     }
 
     private String versionLabel() {
@@ -291,40 +320,57 @@ public class SettingsActivity extends Activity {
         return Version.label(v);
     }
 
-    /** A small caps title above a group of cards. */
-    private void section(LinearLayout column, String name) {
-        TextView t = text(name, 13, MUTED, true);
-        t.setLetterSpacing(0.14f);
+    /** A small caps title and the card that holds the group's rows. */
+    private LinearLayout group(LinearLayout column, String name) {
+        TextView t = Ui.overline(this, name);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(column.getChildCount() == 0 ? 8 : 20);
+        lp.topMargin = dp(column.getChildCount() == 0 ? 8 : 24);
         column.addView(t, lp);
-    }
-
-    private void carCard(LinearLayout column) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(24), dp(16), dp(24), dp(20));
-        card.setBackgroundDrawable(shape(CARD, 16, 1, CARD_EDGE));
+        card.setPadding(dp(4), dp(4), dp(4), dp(4 + Ui.shadowDp()));
+        card.setBackgroundDrawable(Ui.card(this));
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
+        cardLp.topMargin = dp(8);
+        column.addView(card, cardLp);
+        return card;
+    }
+
+    /** Adds a row to a group, with a rule above all but the first. */
+    private void addRow(LinearLayout card, View row) {
+        if (card.getChildCount() > 0) {
+            LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(-1, 1);
+            line.leftMargin = dp(16);
+            line.rightMargin = dp(16);
+            card.addView(Ui.line(this), line);
+        }
+        card.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void carCard(LinearLayout group) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(12), dp(16), dp(12));
 
         String detection = DeviceWatch.carDetection(this);
         String choice = Prefs.setupChoice(this);
         String confirmed = Prefs.setupDetection(this);
         boolean beta = CanBox.betaBuild(this);
         boolean ask = CarSetup.decide(detection, choice, confirmed, beta) == CarSetup.ASK;
-        TextView reports = text(CarSetup.detectionLabel(detection), 16, TEXT, false);
+        TextView reports = Ui.body(this, CarSetup.detectionLabel(detection), 16, Ui.REASON);
         reports.setLineSpacing(0, 1.15f);
         card.addView(reports, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(-1, -2);
-        nameLp.topMargin = dp(14);
+        nameLp.topMargin = dp(12);
         String state;
         if (ask) {
-            card.addView(text("Not confirmed", 18, WARN, true), nameLp);
+            card.addView(Ui.text(this, "Not confirmed", 18, WARN, Ui.medium()), nameLp);
             String why = CarSetup.why(detection, choice, confirmed, beta);
             state = why == null || why.equals("not confirmed") ? "Nothing is sent to the car until you confirm."
                     : "Nothing is sent: " + why + ".";
         } else {
-            card.addView(text(CarSetup.choiceTitle(choice), 18, TEXT, true), nameLp);
+            card.addView(Ui.text(this, CarSetup.choiceTitle(choice), 18, TEXT, Ui.medium()), nameLp);
             LinearLayout row = new LinearLayout(this);
             for (String label : CarSetup.chips(detection, choice)) {
                 if (label.startsWith("MATCHES")) addChip(row, label, ACCENT, 0x3335D6A0, 0);
@@ -340,17 +386,18 @@ public class SettingsActivity extends Activity {
                     : null;
         }
         if (state != null) {
-            TextView v = text(state, 15, WARN, false);
+            TextView v = Ui.body(this, state, 16, WARN);
             v.setLineSpacing(0, 1.15f);
             LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(-1, -2);
             vLp.topMargin = dp(4);
             card.addView(v, vLp);
         }
 
-        TextView change = text("Change CAN box", 18, TEXT, true);
+        TextView change = Ui.text(this, "Change CAN box", 18, TEXT, Ui.medium());
         change.setGravity(Gravity.CENTER);
+        change.setPadding(0, 0, 0, dp(Ui.shadowDp()));
         change.setFilterTouchesWhenObscured(true);
-        change.setBackgroundDrawable(ask ? pressable(PRIMARY, PRIMARY_PRESSED, 0) : pressable(NEUTRAL, NEUTRAL_PRESSED, 2));
+        change.setBackgroundDrawable(ask ? Ui.primary(this) : Ui.neutral(this));
         change.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -358,22 +405,19 @@ public class SettingsActivity extends Activity {
                         .putExtra(SetupActivity.EXTRA_CHANGE, true));
             }
         });
-        LinearLayout.LayoutParams changeLp = new LinearLayout.LayoutParams(-1, dp(56));
+        LinearLayout.LayoutParams changeLp = new LinearLayout.LayoutParams(-1, dp(56 + Ui.shadowDp()));
         changeLp.topMargin = dp(14);
         card.addView(change, changeLp);
-
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(8);
-        column.addView(card, lp);
+        addRow(group, card);
     }
 
     private void addChip(LinearLayout row, String label, int color, int fill, int edge) {
-        TextView chip = text(label, 11, color, true);
+        TextView chip = Ui.text(this, label, 12, color, Ui.medium());
         chip.setLetterSpacing(0.06f);
         chip.setGravity(Gravity.CENTER);
         chip.setSingleLine(true);
         chip.setPadding(dp(10), 0, dp(10), 0);
-        chip.setBackgroundDrawable(shape(fill, 12, edge != 0 ? 1 : 0, edge));
+        chip.setBackgroundDrawable(Ui.chip(this, fill, edge));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(24));
         if (row.getChildCount() > 0) lp.leftMargin = dp(8);
         chip.setContentDescription("Tag: " + label.toLowerCase(Locale.ROOT));
@@ -495,8 +539,12 @@ public class SettingsActivity extends Activity {
     private void drawUpdate() {
         updateView.setText(updateLabel);
         updateView.setTextColor(updateColor);
-        updateCard.setBackgroundDrawable(updatePrimary ? pressable(PRIMARY, PRIMARY_PRESSED, 0)
-                : pressable(CARD, NEUTRAL, 1));
+        updateCard.setBackgroundDrawable(updatePrimary ? Ui.primary(this) : Ui.ghost(this, false));
+    }
+
+    private void toggleBoot() {
+        MainActivity.setAutomatic(this, !Prefs.applyAtBoot(this));
+        renderSwitches();
     }
 
     private void toggleCapture() {
@@ -575,6 +623,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void renderSwitches() {
+        renderSwitch(bootSwitch, Prefs.applyAtBoot(this));
         renderSwitch(startSwitch, StartListener.enabled(this));
         renderSwitch(captureSwitch, Prefs.captureFrames(this));
         renderSwitch(autoUpdateSwitch, Prefs.autoUpdate(this));
@@ -584,84 +633,76 @@ public class SettingsActivity extends Activity {
         if (engineGuessSwitch != null) renderSwitch(engineGuessSwitch, Prefs.engineGuess(this));
     }
 
-    /** A tappable card with a title and a hint, without a switch. Returns the title, which the caller rewrites. */
-    private TextView actionCard(LinearLayout column, String hint, View.OnClickListener onClick) {
-        LinearLayout card = new LinearLayout(this);
-        updateCard = card;
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(20), dp(12), dp(20), dp(12));
-        card.setClickable(true);
-        card.setMinimumHeight(dp(64));
-        card.setOnClickListener(onClick);
-        TextView title = text("", 18, TEXT, true);
-        card.addView(title);
-        card.addView(text(hint, 16, MUTED, false));
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
-        cardLp.topMargin = dp(8);
-        column.addView(card, cardLp);
+    /** A tappable row with a title and a hint, without a switch. Returns the title, which the caller rewrites. */
+    private TextView actionRow(LinearLayout group, String hint, View.OnClickListener onClick) {
+        LinearLayout row = new LinearLayout(this);
+        updateCard = row;
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(10), dp(16), dp(10));
+        row.setClickable(true);
+        row.setMinimumHeight(dp(64));
+        row.setOnClickListener(onClick);
+        TextView title = Ui.text(this, "", 18, TEXT, Ui.medium());
+        row.addView(title);
+        row.addView(Ui.body(this, hint, 14, MUTED));
+        addRow(group, row);
         return title;
     }
 
-    /** A tappable card that opens another screen, with a chevron. Returns its sub-line. */
-    private TextView linkCard(LinearLayout column, String title, String hint, View.OnClickListener onClick) {
-        LinearLayout card = new LinearLayout(this);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(20), dp(12), dp(20), dp(12));
-        card.setBackgroundDrawable(pressable(CARD, NEUTRAL, 1));
-        card.setClickable(true);
-        card.setMinimumHeight(dp(72));
-        card.setOnClickListener(onClick);
+    /** A tappable row that opens another screen, with a chevron. Returns its sub-line. */
+    private TextView linkRow(LinearLayout group, String title, String hint, View.OnClickListener onClick) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(10), dp(16), dp(10));
+        row.setBackgroundDrawable(Ui.ghost(this, false));
+        row.setClickable(true);
+        row.setMinimumHeight(dp(64));
+        row.setOnClickListener(onClick);
         LinearLayout label = new LinearLayout(this);
         label.setOrientation(LinearLayout.VERTICAL);
-        label.addView(text(title, 18, TEXT, true));
-        TextView sub = text(hint, 16, MUTED, false);
+        label.addView(Ui.text(this, title, 18, TEXT, Ui.medium()));
+        TextView sub = Ui.body(this, hint, 14, MUTED);
+        sub.setSingleLine(true);
+        sub.setEllipsize(TextUtils.TruncateAt.END);
         label.addView(sub);
-        card.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams chevronLp = new LinearLayout.LayoutParams(-2, -2);
         chevronLp.leftMargin = dp(12);
-        card.addView(text("\u203A", 28, TEXT, true), chevronLp);
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
-        cardLp.topMargin = dp(8);
-        column.addView(card, cardLp);
+        row.addView(Ui.text(this, "\u203A", 28, TEXT, Ui.medium()), chevronLp);
+        addRow(group, row);
         return sub;
     }
 
-    /** Adds a tappable setting card with a drawn switch to the column and returns the switch. */
-    private Toggle addSetting(LinearLayout column, String title, String hint, View.OnClickListener onClick) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(20), dp(12), dp(20), dp(12));
-        card.setBackgroundDrawable(pressable(CARD, NEUTRAL, 1));
-        card.setClickable(true);
-        card.setMinimumHeight(dp(64));
-        card.setOnClickListener(onClick);
+    /** Adds a tappable row with a drawn switch to the group and returns the switch. */
+    private Toggle addSetting(LinearLayout group, String title, String hint, View.OnClickListener onClick) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(10), dp(16), dp(10));
+        row.setBackgroundDrawable(Ui.ghost(this, false));
+        row.setClickable(true);
+        row.setMinimumHeight(dp(64));
+        row.setOnClickListener(onClick);
         LinearLayout label = new LinearLayout(this);
         label.setOrientation(LinearLayout.VERTICAL);
-        label.addView(text(title, 18, TEXT, true));
-        label.addView(text(hint, 16, MUTED, false));
-        card.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
+        label.addView(Ui.text(this, title, 18, TEXT, Ui.medium()));
+        label.addView(Ui.body(this, hint, 14, MUTED));
+        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
 
         Toggle t = new Toggle();
-        t.row = card;
+        t.row = row;
         t.title = title;
-        t.word = text("Off", 16, MUTED, true);
+        t.word = Ui.text(this, "Off", 16, MUTED, Ui.medium());
         t.word.setGravity(Gravity.RIGHT);
         t.word.setMinWidth(dp(32));
         LinearLayout.LayoutParams wordLp = new LinearLayout.LayoutParams(-2, -2);
         wordLp.leftMargin = dp(12);
-        card.addView(t.word, wordLp);
-        t.track = new FrameLayout(this);
-        t.knob = new View(this);
-        t.track.addView(t.knob);
-        LinearLayout.LayoutParams trackLp = new LinearLayout.LayoutParams(dp(56), dp(32));
-        trackLp.leftMargin = dp(8);
-        card.addView(t.track, trackLp);
-
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
-        cardLp.topMargin = dp(8);
-        column.addView(card, cardLp);
+        row.addView(t.word, wordLp);
+        t.track = new Ui.Switch(this);
+        LinearLayout.LayoutParams trackLp = new LinearLayout.LayoutParams(dp(52), dp(30));
+        trackLp.leftMargin = dp(10);
+        row.addView(t.track, trackLp);
+        addRow(group, row);
         return t;
     }
 
@@ -669,37 +710,7 @@ public class SettingsActivity extends Activity {
         t.word.setText(on ? "On" : "Off");
         t.word.setTextColor(on ? TEXT : MUTED);
         t.row.setContentDescription(t.title + ": " + (on ? "on" : "off"));
-        t.track.setBackgroundDrawable(shape(on ? PRIMARY_PRESSED : NEUTRAL_PRESSED, 16, 0, 0));
-        t.knob.setBackgroundDrawable(shape(on ? TEXT : MUTED, 12, 0, 0));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(24), dp(24));
-        lp.gravity = Gravity.CENTER_VERTICAL | (on ? Gravity.RIGHT : Gravity.LEFT);
-        lp.leftMargin = dp(4);
-        lp.rightMargin = dp(4);
-        t.knob.setLayoutParams(lp);
-    }
-
-    private TextView text(String s, float sp, int color, boolean bold) {
-        TextView v = new TextView(this);
-        v.setText(s);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        v.setTextColor(color);
-        v.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-        return v;
-    }
-
-    private GradientDrawable shape(int fill, int radiusDp, int strokeDp, int stroke) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(fill);
-        d.setCornerRadius(dp(radiusDp));
-        if (strokeDp > 0) d.setStroke(dp(strokeDp), stroke);
-        return d;
-    }
-
-    private StateListDrawable pressable(int normal, int pressed, int strokeDp) {
-        StateListDrawable s = new StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_pressed}, shape(pressed, 16, strokeDp, CARD_EDGE));
-        s.addState(new int[]{}, shape(normal, 16, strokeDp, CARD_EDGE));
-        return s;
+        t.track.setOn(on, true);
     }
 
     private int dp(float v) {
