@@ -253,11 +253,11 @@ jobs:
               --notes "Beta build of \`$GITHUB_REF_NAME\` at $GITHUB_SHA."
           elif [ "$GITHUB_REF_TYPE" != tag ] && [ -n "$pr" ]; then
             gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" > "$RUNNER_TEMP/pr.json"
-            merged_at=$(jq -r '.merged_at' "$RUNNER_TEMP/pr.json")
-            updated_at=$(jq -r '.updated_at' "$RUNNER_TEMP/pr.json")
-            # Title and body are read now, not at the merge: a pull request edited since then gets generated notes.
-            if [[ "$updated_at" > "$merged_at" ]]; then
-              echo "::warning::Pull request #$pr was updated at $updated_at, after its merge at $merged_at: using generated notes"
+            author=$(jq -r '.user.login' "$RUNNER_TEMP/pr.json")
+            # Title and body are read now, not at the merge, and an author can still edit them: only the owner's
+            # pull requests become the notes. Anyone else's get generated notes.
+            if [ "$author" != "$GITHUB_REPOSITORY_OWNER" ]; then
+              echo "::warning::Pull request #$pr is by $author, not the owner: using generated notes"
               gh release create "$RELEASE_TAG" "$apk" --target "$GITHUB_SHA" --title "$RELEASE_TAG" --generate-notes
             else
               jq -r '"## " + .title + "\n\n" + (.body // "")' "$RUNNER_TEMP/pr.json" > "$RUNNER_TEMP/notes.md"

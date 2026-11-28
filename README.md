@@ -371,7 +371,7 @@ Merging a pull request into `master` publishes a release automatically, dependin
 | `fix/`, `perf/` | patch | `v0.3.1` → `v0.3.2` |
 | anything else (`ci/`, `docs/`, `chore/`, `refactor/`, `test/`, `renovate/`, …) | no release | |
 
-The release is tagged `vX.Y.Z` on the merge commit and has `nostartstop-vX.Y.Z.apk` attached. Its notes are the pull request's title and description, so write the description as a changelog for someone installing the APK. Commits pushed straight to `master` without a pull request do not release.
+The release is tagged `vX.Y.Z` on the merge commit and has `nostartstop-vX.Y.Z.apk` attached. Its notes are the pull request's title and description, so write the description as a changelog for someone installing the APK. Only the repository owner's pull requests are used that way: an author can still edit a merged pull request, so anyone else's gets GitHub's generated notes. Commits pushed straight to `master` without a pull request do not release.
 
 Runs for `master` wait in a queue and go one at a time, so pull requests merged quickly one after another each get their own release. A run does not release when the latest tag already contains its commit: a queued run that started after a later merge's run, or a re-run of a run that already released.
 
