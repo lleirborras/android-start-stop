@@ -135,8 +135,7 @@ public class HelpActivity extends Activity {
         item(card, "UNKNOWN", "The app did not follow the ignition: Switch off at engine start is off, the ignition "
                 + "was switched off, the head unit restarted, or the app gets no power messages from the head unit.");
         item(card, "Switch stop-start", "Sends one switch to the car, the same command as the car's own menu. Check "
-                + "the instrument cluster after it. Under its label: what a tap does, Turns it OFF or Turns it ON. "
-                + "While stop-start is already off the button is quieter.");
+                + "the instrument cluster after it. Under its label: what a tap does, Turns it OFF or Turns it ON.");
         item(card, "Started / Stopped", "Shown while the state is unknown. Tap what the instrument cluster shows: "
                 + "Started if stop-start is on, Stopped if it is off. Sends nothing to the car. Greyed out while the app "
                 + "cannot follow the ignition.");
@@ -243,7 +242,7 @@ public class HelpActivity extends Activity {
                 + "allow it for No Start-Stop, go back and tap Install again.");
         item(card, "Check for updates automatically", "About once a day and after a boot, only with a network. It "
                 + "shows a notification and never downloads or installs by itself.");
-        item(card, "Beta program", "In Settings. Also offers test builds, shown as vX.Y.Z beta N. Leaving does not "
+        item(card, "Beta program", "In Settings, under BETA. Also offers test builds, shown as vX.Y.Z beta N. Leaving does not "
                 + "go back: the beta stays until the next stable version.");
         item(card, "After an update", "The app closes. Open it again. Settings and the log are kept.");
     }
