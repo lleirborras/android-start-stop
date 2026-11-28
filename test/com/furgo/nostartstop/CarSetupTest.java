@@ -141,6 +141,16 @@ public class CarSetupTest {
                 "the head unit changed from profile 961 to profile 111 since it was confirmed");
         check("why not listed", CarSetup.why(VAN, "not_listed", VAN, STABLE), "the car is not listed");
         check("nothing to say when sent", CarSetup.why(VAN, "psa_raise", VAN, STABLE), null);
+
+        // Chips on a setup card, and the Confirm label.
+        check("matching tested card", CarSetup.chips(VAN, "psa_raise"), "[MATCHES THIS HEAD UNIT, TESTED]");
+        check("matching untested card", CarSetup.chips("fyt", "fyt:psa_raise"), "[MATCHES THIS HEAD UNIT, UNTESTED]");
+        check("mismatching card has no match chip", CarSetup.chips("fyt", "psa_raise"), "[TESTED]");
+        check("not listed has no chips", CarSetup.chips(VAN, "not_listed"), "[]");
+        check("confirm without choice", CarSetup.confirmLabel(null, null), "Choose a CAN box");
+        check("confirm with warning", CarSetup.confirmLabel("psa_raise", "x"), "Use anyway");
+        check("confirm not listed", CarSetup.confirmLabel("not_listed", null), "Confirm: send nothing");
+        check("confirm plain", CarSetup.confirmLabel("psa_raise", null), "Confirm");
         System.out.println("CarSetupTest passed");
     }
 

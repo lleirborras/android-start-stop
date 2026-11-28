@@ -17,8 +17,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.util.Locale;
-
 /** The last lines of the log file, opened from Settings. Shows the diagnostics line above them. */
 public class LogActivity extends Activity {
     private static final int BG = 0xFF0B0E13;
@@ -142,12 +140,11 @@ public class LogActivity extends Activity {
         SpannableStringBuilder sb = new SpannableStringBuilder();
         for (String s : LogFile.tail(this, MAX_LINES)) {
             all.append(s).append('\n');
-            String line = s.length() > 11 ? s.substring(11) : s;
+            String line = LogLine.text(s);
             if (sb.length() > 0) sb.append('\n');
             int start = sb.length();
             sb.append(line);
-            String lower = line.toLowerCase(Locale.ROOT);
-            if (lower.contains("fail") || lower.contains("unavailable") || lower.contains("error")) {
+            if (LogLine.warn(line)) {
                 sb.setSpan(new ForegroundColorSpan(WARN), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }

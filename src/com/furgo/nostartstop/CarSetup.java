@@ -180,6 +180,22 @@ final class CarSetup {
         return driven(profileCode(choice)) == null ? "" : "Topway head unit";
     }
 
+    /** The chips on a choice's card, in order. */
+    static String[] chips(String detection, String choice) {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        if (!NOT_LISTED.equals(choice) && mismatch(detection, choice) == null) out.add("MATCHES THIS HEAD UNIT");
+        if (PSA_RAISE.equals(choice)) out.add("TESTED");
+        if (beta(choice)) out.add("UNTESTED");
+        return out.toArray(new String[0]);
+    }
+
+    /** The text of the setup screen's Confirm button; warning is the mismatch of the selected choice. */
+    static String confirmLabel(String selected, String warning) {
+        if (selected == null) return "Choose a CAN box";
+        if (warning != null) return "Use anyway";
+        return NOT_LISTED.equals(selected) ? "Confirm: send nothing" : "Confirm";
+    }
+
     /** For the setup screen. */
     static String detectionLabel(String detection) {
         if (FYT.equals(detection)) return "This looks like an FYT head unit (Teyes, Joying and others).";

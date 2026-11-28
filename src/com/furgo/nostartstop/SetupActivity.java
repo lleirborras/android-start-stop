@@ -262,11 +262,11 @@ public class SetupActivity extends Activity {
 
         LinearLayout chips = new LinearLayout(this);
         chips.setGravity(Gravity.RIGHT);
-        if (!CarSetup.NOT_LISTED.equals(choice) && CarSetup.mismatch(detection, choice) == null) {
-            addChip(chips, "MATCHES THIS HEAD UNIT", ACCENT, 0x3335D6A0, 0);
+        for (String label : CarSetup.chips(detection, choice)) {
+            if (label.startsWith("MATCHES")) addChip(chips, label, ACCENT, 0x3335D6A0, 0);
+            else if (label.equals("TESTED")) addChip(chips, label, ACCENT, 0, ACCENT);
+            else addChip(chips, label, WARN, 0, WARN);
         }
-        if (CarSetup.PSA_RAISE.equals(choice)) addChip(chips, "TESTED", ACCENT, 0, ACCENT);
-        if (CarSetup.beta(choice)) addChip(chips, "UNTESTED", WARN, 0, WARN);
         if (chips.getChildCount() > 0) {
             LinearLayout.LayoutParams chipsLp = new LinearLayout.LayoutParams(-1, -2);
             chipsLp.topMargin = dp(8);
@@ -315,17 +315,15 @@ public class SetupActivity extends Activity {
         banner.setVisibility(warning == null ? View.GONE : View.VISIBLE);
         if (warning != null) banner.setText(warning + " Use it only if you know the head unit is set up wrong.");
         confirm.setEnabled(selected != null);
+        confirm.setText(CarSetup.confirmLabel(selected, warning));
         if (selected == null) {
-            confirm.setText("Choose a CAN box");
             confirm.setTextColor(MUTED);
             confirm.setBackgroundDrawable(pressable(NEUTRAL, NEUTRAL_PRESSED, 2, CARD_EDGE));
         } else if (warning != null) {
             // Tapping it is the confirmation: the banner above says what may happen.
-            confirm.setText("Use anyway");
             confirm.setTextColor(WARN);
             confirm.setBackgroundDrawable(pressable(NEUTRAL, NEUTRAL_PRESSED, 2, WARN));
         } else {
-            confirm.setText(CarSetup.NOT_LISTED.equals(selected) ? "Confirm: send nothing" : "Confirm");
             confirm.setTextColor(TEXT);
             confirm.setBackgroundDrawable(pressable(PRIMARY, PRIMARY_PRESSED, 0, CARD_EDGE));
         }
