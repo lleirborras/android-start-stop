@@ -703,7 +703,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
                 : reported != null ? ", from the car" : sent ? ", from the switch sent" : ", assumed";
         String tag = assumed == AssumedState.UNKNOWN ? null
                 : reported != null ? "FROM THE CAR" : sent ? "SENT" : "ASSUMED";
-        int tint = failFlash ? LINK_BAD : manual.phase() == ManualSwitch.AWAIT_FRAME ? WARN : 0;
+        int tint = failFlash ? LINK_BAD : manual.phase() == ManualSwitch.AWAIT_FRAME ? TEXT : 0;
         boolean confirmed = "SENT".equals(shownTag) && "FROM THE CAR".equals(tag);
         if (snap) {
             ring.show(assumed, tint);
@@ -791,8 +791,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         wrongButton.setAlpha(wrongFree ? 1f : 0.6f);
         boolean canSet = unknown && free && canFollow;
         // The colours of the state each one sets: white for on, green for off.
-        renderOutlined(setOnButton, canSet, TEXT, Ui.OFF_STEEL);
-        renderOutlined(setOffButton, canSet, ACCENT, ACCENT);
+        renderOutlined(setOnButton, canSet, ACCENT, ACCENT);
+        renderOutlined(setOffButton, canSet, WARN, WARN);
         // Beside a panel there is no room for Started and Stopped greyed out for good.
         slotView.setVisibility(p != null && unknown && !canFollow ? View.GONE : View.VISIBLE);
         snap = false;

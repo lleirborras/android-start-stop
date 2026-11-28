@@ -137,8 +137,8 @@ public class HelpActivity extends Activity {
                 + "at every engine start, and each switch sent flips it. That is why the screen tags it ASSUMED. "
                 + "The instrument cluster is always right.");
         item(card, "OFF / ON / UNKNOWN", "The stop-start symbol, the \"A\" in a circular arrow, on a soft glow: "
-                + "struck through and green for OFF, the goal; plain and white for ON; a dashed amber ring with \"?\" "
-                + "for UNKNOWN. The word beside it takes the same colour. The symbol is dimmed while the app cannot "
+                + "green for ON and amber, struck through, for OFF, as the instrument cluster shows it; a dashed grey ring "
+                + "with \"?\" for UNKNOWN. The word beside it takes the same colour. The symbol is dimmed while the app cannot "
                 + "reach the car.");
         item(card, "The tag and the time", "Under the word. ASSUMED: what the app works out. FROM THE CAR: read back "
                 + "from the car (beta profiles). SENT: a switch went out while the app did not follow the ignition, "
