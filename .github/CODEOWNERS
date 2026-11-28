@@ -1,0 +1,7 @@
+# Changes to the build, CI, release and signing need the maintainer's review.
+*               @lleirborras
+/.github/       @lleirborras
+/scripts/       @lleirborras
+/build.sh       @lleirborras
+/test.sh        @lleirborras
+/AndroidManifest.xml @lleirborras
