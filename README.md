@@ -44,13 +44,9 @@ In builds that can share diagnostics, the diagnostics line at the top of the Log
 
 ![Diagnostics line: sending 3 lines](docs/diagnostics.png)
 
-A backlog stored while offline goes out in several requests, and the rule above the line fills as they go:
+A backlog stored while offline goes out in several requests, and a thin rule above the line fills as they go. When a send fails it shows how many lines, and from how many days when more than one, are stored for the next try. Only this one also shows at the bottom of the main screen:
 
-![Diagnostics line: sending 505 of 1233 lines, bar partly filled](docs/progress.png)
-
-When a send fails it shows how many lines, and from how many days when more than one, are stored for the next try. Only this one also shows at the bottom of the main screen:
-
-![Diagnostics line: send failed, 30 lines waiting](docs/waiting.png)
+![Diagnostics line: send failed, 5 lines waiting](docs/waiting.png)
 
 **Help** in the header opens a screen that explains each control, the diagnostics line, the log, updates and what to check when something is wrong:
 
@@ -96,17 +92,17 @@ When a send fails it shows how many lines, and from how many days when more than
 
 ### Car setup
 
-The app sends nothing to the car until you confirm its CAN box. It asks once after it is installed or updated, the van included, and the header says **SET UP YOUR CAR** until then (tap it to open the setup): the switch button is grey and **Switch off at engine start** sends nothing. The screen says what the head unit reports: the CAN box profile its vendor car app `com.tw.car` names, or that it looks like an FYT or Microntek unit. When it asks again, an amber line says why, for example that the head unit changed since the last confirmation. Below it is one card per CAN box, with your last pick or, the first time, the box the head unit reports selected. The box the head unit reports, if this build offers it, comes first; when the head unit names it, it is tagged **MATCHES THIS HEAD UNIT** (see **CAN box** above for what each build lists). **My car is not listed** is always last. Tap a card to select it. **My car is not listed** sends nothing and shows CAR NOT SUPPORTED (its button reads **Confirm: send nothing**). A selected untested box has an amber border. A box that differs from what the head unit reports shows its warning above the buttons, and **Confirm** turns into **Use anyway**, which confirms it. The buttons stay at the bottom of the screen. **Not now** closes the screen, sends nothing and leaves SET UP YOUR CAR in the header. The pick is stored with what the head unit reported when you confirmed it, so the app asks again when the head unit's CAN setting changes, and when a stable release replaces a beta whose untested pick it does not offer. The log says why nothing was sent (`car setup: not confirmed, nothing will be sent`) and what was confirmed (`car setup: confirmed … for profile 961`). Change it later with **Change CAN box** in **Settings**, which opens the same cards; there **Not now** reads **Cancel** and keeps the box you had. The **CAR** card in **Settings** shows the confirmed box with its tags, or "Not confirmed" in amber and why.
+The app sends nothing to the car until you confirm its CAN box. It asks once after it is installed or updated, the van included, and the header says **SET UP YOUR CAR** until then (tap it to open the setup): the switch button is grey and **Switch off at engine start** sends nothing. The screen says what the head unit reports: the CAN box profile its vendor car app `com.tw.car` names, or that it looks like an FYT or Microntek unit. When it asks again, an amber line says why, for example that the head unit changed since the last confirmation. Below it is one card per CAN box, with your last pick or, the first time, the box the head unit reports selected. The box the head unit reports, if this build offers it, comes first; when the head unit names it, it is tagged **MATCHES THIS HEAD UNIT** (see **CAN box** above for what each build lists). **My car is not listed** is always last. Tap a card to select it. **My car is not listed** sends nothing and shows CAR NOT SUPPORTED (its button reads **Confirm: send nothing**). A selected untested box has an amber border. A box that differs from what the head unit reports shows a short warning beside the buttons (above them on a narrow screen), and **Confirm** turns into **Use anyway**, which confirms it. The buttons stay at the bottom of the screen. **Not now** closes the screen, sends nothing and leaves SET UP YOUR CAR in the header. The pick is stored with what the head unit reported when you confirmed it, so the app asks again when the head unit's CAN setting changes, and when a stable release replaces a beta whose untested pick it does not offer. The log says why nothing was sent (`car setup: not confirmed, nothing will be sent`) and what was confirmed (`car setup: confirmed … for profile 961`). Change it later with **Change CAN box** in **Settings**, which opens the same cards; there **Not now** reads **Cancel** and keeps the box you had. The **CAR** card in **Settings** shows the confirmed box with its tags, or "Not confirmed" in amber and why.
 
-![Car setup on a head unit set up for profile 961](docs/setup.png)
+![Car setup on a stable release, head unit set up for profile 961](docs/setup.png)
 
 On a beta build the untested CAN boxes are listed too; a stable release lists only PSA with a Raise box and "not listed":
 
-![The CAN box cards on a beta build](docs/can-box-list.png)
+![The CAN box cards on a beta build, head unit set up for profile 111](docs/can-box-list.png)
 
 A box that is not what the head unit reports shows a warning and **Use anyway**:
 
-![Warning for profile 111 on a head unit set up for 961](docs/can-box-mismatch.png)
+![PSA Raise on FYT picked on a Topway head unit set up for profile 111: warning and Use anyway](docs/can-box-mismatch.png)
 
 There is no "keep it off" or lock option: the vendor app's "permanently closed" setting has no effect on this van, and stop-start is on again after every engine start whatever it is set to.
 
