@@ -42,6 +42,18 @@ public class SettingsActivity extends Activity {
     private float density;
     private boolean narrow;
     private String flashRow;   // the row a fix on the main screen asked for, until it has flashed
+    private ScrollView shownScroll;
+
+    /** Looks the row up when it runs: a rebuild of the screen in between replaces the views. */
+    private final Runnable flashLater = new Runnable() {
+        @Override
+        public void run() {
+            View row = flashRow != null ? rows.get(flashRow) : null;
+            if (row == null || shownScroll == null) return;
+            flashRow = null;
+            flash(shownScroll, row);
+        }
+    };
     private final Map<String, View> rows = new HashMap<String, View>();
     private Toggle bootSwitch;
     private Toggle startSwitch;
@@ -283,16 +295,11 @@ public class SettingsActivity extends Activity {
                 }
             }
         });
-        if (flashRow != null && rows.containsKey(flashRow)) {
-            final View row = rows.get(flashRow);
-            flashRow = null;
+        shownScroll = scroll;
+        if (flashRow != null) {
             // After the screen's opening transition, so the flash is seen.
-            scroll.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    flash(scroll, row);
-                }
-            }, 350);
+            handler.removeCallbacks(flashLater);
+            handler.postDelayed(flashLater, 350);
         }
         // Drops taps while another app's window covers this one.
         scroll.setFilterTouchesWhenObscured(true);

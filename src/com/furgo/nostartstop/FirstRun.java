@@ -10,9 +10,18 @@ final class FirstRun {
     private FirstRun() {
     }
 
-    /** The flag stored when none is stored yet, on the first start of a build that has the flow. */
-    static boolean initiallyDone(boolean carConfirmed) {
-        return carConfirmed;
+    /**
+     * The flag stored when none is stored yet, on the first start of a build that has the flow. usedBefore: any sign
+     * of an earlier version, such as a CAN box once picked or the diagnostics question answered, whatever the car
+     * setup decides now.
+     */
+    static boolean initiallyDone(boolean usedBefore) {
+        return usedBefore;
+    }
+
+    /** The automatic step's switch: what is stored, or on for a fresh install. */
+    static boolean automaticShown(Boolean stored) {
+        return stored == null || stored;
     }
 
     /** The steps in order. Diagnostics only in builds that can share them, and only while unanswered. */
@@ -41,6 +50,6 @@ final class FirstRun {
 
     static String doneText(boolean automatic) {
         return automatic ? "All set. The app will switch stop-start off at the next engine start."
-                : "All set. Tap Switch stop-start, or hold the ring, to switch it.";
+                : "All set. Tap Switch stop-start, or hold the symbol, to switch it.";
     }
 }

@@ -53,13 +53,14 @@ final class Prefs {
     private static final String FIRST_RUN_DONE = "first_run_done";
 
     /**
-     * Whether the first-start flow is done. Decided once, the first time it is read: an install that already
-     * confirmed its car counts as done. A car confirmed in the flow before it was left does not.
+     * Whether the first-start flow is done. Decided once, the first time it is read: an install used before (a CAN
+     * box picked, or the diagnostics question answered) counts as done, also when the car setup asks again. A car
+     * confirmed in the flow before it was left does not.
      */
     static synchronized boolean firstRunDone(Context c) {
         SharedPreferences p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
         if (!p.contains(FIRST_RUN_DONE)) {
-            boolean done = FirstRun.initiallyDone(CanBox.setupDecision(c) != CarSetup.ASK);
+            boolean done = FirstRun.initiallyDone(setupChoice(c) != null || telemetryAnswered(c));
             p.edit().putBoolean(FIRST_RUN_DONE, done).apply();
             return done;
         }
@@ -68,6 +69,12 @@ final class Prefs {
 
     static void setFirstRunDone(Context c) {
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(FIRST_RUN_DONE, true).apply();
+    }
+
+    /** Switch off at engine start as stored, or null when it was never set. */
+    static Boolean applyAtBootStored(Context c) {
+        SharedPreferences p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        return p.contains(APPLY_AT_BOOT) ? p.getBoolean(APPLY_AT_BOOT, false) : null;
     }
 
     static boolean applyAtBoot(Context c) {

@@ -8,9 +8,14 @@ public class FirstRunTest {
             DIAGNOSTICS = FirstRun.DIAGNOSTICS, DONE = FirstRun.DONE;
 
     public static void main(String[] args) {
-        // An existing user with a confirmed car never sees it; a new one does, until Done.
-        flag("confirmed car", FirstRun.initiallyDone(true), true);
-        flag("no car yet", FirstRun.initiallyDone(false), false);
+        // Any sign of earlier use skips it, also a car the setup asks about again; a new install sees it, until Done.
+        flag("used before", FirstRun.initiallyDone(true), true);
+        flag("fresh install", FirstRun.initiallyDone(false), false);
+
+        // The automatic step shows what is stored; only a fresh install starts with it on.
+        flag("automatic never set", FirstRun.automaticShown(null), true);
+        flag("automatic stored off", FirstRun.automaticShown(Boolean.FALSE), false);
+        flag("automatic stored on", FirstRun.automaticShown(Boolean.TRUE), true);
 
         steps("with diagnostics to ask", FirstRun.steps(true, false), WELCOME, CAR, AUTOMATIC, DIAGNOSTICS, DONE);
         steps("diagnostics answered", FirstRun.steps(true, true), WELCOME, CAR, AUTOMATIC, DONE);
@@ -38,7 +43,7 @@ public class FirstRunTest {
         same("done, automatic", FirstRun.doneText(true),
                 "All set. The app will switch stop-start off at the next engine start.");
         same("done, by hand", FirstRun.doneText(false),
-                "All set. Tap Switch stop-start, or hold the ring, to switch it.");
+                "All set. Tap Switch stop-start, or hold the symbol, to switch it.");
 
         System.out.println("FirstRunTest passed");
     }

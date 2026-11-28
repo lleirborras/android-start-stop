@@ -74,7 +74,7 @@ final class Feedback {
         return "Sent at " + clock(wallMs);
     }
 
-    /** Why a tap sends nothing while the link is down; also the caption of the wrong-state panel. */
+    /** Why a tap sends nothing while the link is down. */
     static final String LINK_REASON = "This head unit did not let the app reach the car.";
 
     private static final String NOT_FOLLOWED = "Not followed while Switch off at engine start is off.";
