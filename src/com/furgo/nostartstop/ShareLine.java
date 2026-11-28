@@ -90,7 +90,7 @@ final class ShareLine {
         if (st.recheckMs >= 0 && live) handler.postDelayed(recheck, st.recheckMs);
         // A failed send is tried again later without a tap: after the backoff with the next log line, and by the
         // background job once there is a network.
-        text.setText(st.dot == ShareStatus.FAILED ? st.text + " Retries by itself." : st.text);
+        text.setText(st.dot == ShareStatus.FAILED ? st.text + (st.text.endsWith(".") ? "" : ".") + " Retries by itself." : st.text);
         text.setTextColor(st.bright ? TEXT : MUTED);
         if (((LinearLayout.LayoutParams) fill.getLayoutParams()).weight != st.fill) {
             fill.setLayoutParams(new LinearLayout.LayoutParams(0, -1, st.fill));
