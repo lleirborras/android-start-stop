@@ -47,8 +47,8 @@ final class BuildConfig {
 }
 JAVA
 
-find stubs -name '*.java' -exec javac -nowarn -source 8 -target 8 -cp "$JAR" -d build/stubs {} +
-find src build/gen -name '*.java' -exec javac -Xlint:all,-deprecation,-options -Werror -source 8 -target 8 -cp "$JAR:build/stubs" -d build/classes {} +
+find stubs -name '*.java' -exec javac -encoding UTF-8 -nowarn -source 8 -target 8 -cp "$JAR" -d build/stubs {} +
+find src build/gen -name '*.java' -exec javac -encoding UTF-8 -Xlint:all,-deprecation,-options -Werror -source 8 -target 8 -cp "$JAR:build/stubs" -d build/classes {} +
 find build/classes -name '*.class' -exec "$BT/d8" --min-api 21 --lib "$JAR" --classpath build/stubs --output build/dex {} +
 
 "$BT/aapt2" compile --dir res -o build/res.zip

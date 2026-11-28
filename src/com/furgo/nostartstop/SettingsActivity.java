@@ -9,10 +9,14 @@ import android.os.Handler;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.AdapterView;
+import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import java.net.ConnectException;
@@ -136,10 +140,10 @@ public class SettingsActivity extends Activity {
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = Ui.text(this, "SETTINGS", narrow ? 16 : 20, TEXT, Ui.medium());
+        TextView title = Ui.text(this, Tr.t("SETTINGS"), narrow ? 16 : 20, TEXT, Ui.medium());
         title.setLetterSpacing(0.12f);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView close = Ui.text(this, "Close", 16, TEXT, Ui.medium());
+        TextView close = Ui.text(this, Tr.t("Close"), 16, TEXT, Ui.medium());
         close.setGravity(Gravity.CENTER);
         close.setPadding(dp(24), 0, dp(24), dp(Ui.shadowDp()));
         close.setBackgroundDrawable(Ui.neutral(this));
@@ -169,16 +173,16 @@ public class SettingsActivity extends Activity {
             page.addView(first, new LinearLayout.LayoutParams(-1, -2));
         }
 
-        LinearLayout automatic = group(first, "AUTOMATIC");
-        bootSwitch = addSetting(automatic, "Switch off at engine start", "One switch each time the engine starts.",
+        LinearLayout automatic = group(first, Tr.t("AUTOMATIC"));
+        bootSwitch = addSetting(automatic, Tr.t("Switch off at engine start"), Tr.t("One switch each time the engine starts."),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         toggleBoot();
                     }
                 });
-        startSwitch = addSetting(automatic, "Background start", StartListener.available(this)
-                        ? "Starts the app when the head unit powers on." : "Not allowed by this head unit.",
+        startSwitch = addSetting(automatic, Tr.t("Background start"), StartListener.available(this)
+                        ? Tr.t("Starts the app when the head unit powers on.") : Tr.t("Not allowed by this head unit."),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -187,12 +191,13 @@ public class SettingsActivity extends Activity {
                 });
         rows.put(ROW_BACKGROUND_START, startSwitch.row);
 
-        carCard(group(first, "YOUR CAR"));
+        carCard(group(first, Tr.t("YOUR CAR")));
+        languageRow(group(first, Tr.t("LANGUAGE")));
 
-        LinearLayout data = group(second, "DIAGNOSTICS");
+        LinearLayout data = group(second, Tr.t("DIAGNOSTICS"));
         if (Telemetry.configured()) {
-            telemetrySwitch = addSetting(data, "Share diagnostics",
-                    "Sends this app's log to the developer.",
+            telemetrySwitch = addSetting(data, Tr.t("Share diagnostics"),
+                    Tr.t("Sends this app's log to the developer."),
                     new View.OnClickListener() {
                         @Override
                         public void onClick(View v) {
@@ -200,14 +205,14 @@ public class SettingsActivity extends Activity {
                         }
                     });
         }
-        logSub = linkRow(data, "Show log", "What the app saw and did.", new View.OnClickListener() {
+        logSub = linkRow(data, Tr.t("Show log"), Tr.t("What the app saw and did."), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 startActivity(new Intent(SettingsActivity.this, LogActivity.class));
             }
         });
-        captureSwitch = addSetting(data, "Record car data",
-                "Logs raw car data. May include vehicle details.",
+        captureSwitch = addSetting(data, Tr.t("Record car data"),
+                Tr.t("Logs raw car data. May include vehicle details."),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -215,24 +220,24 @@ public class SettingsActivity extends Activity {
                     }
                 });
 
-        LinearLayout updates = group(second, "UPDATES");
-        updateView = actionRow(updates, "Installed: " + versionLabel(), new View.OnClickListener() {
+        LinearLayout updates = group(second, Tr.t("UPDATES"));
+        updateView = actionRow(updates, Tr.t("Installed: {0}", versionLabel()), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 onUpdateClick();
             }
         });
-        autoUpdateSwitch = addSetting(updates, "Check for updates automatically",
-                "Once a day. Never installs by itself.",
+        autoUpdateSwitch = addSetting(updates, Tr.t("Check for updates automatically"),
+                Tr.t("Once a day. Never installs by itself."),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         toggleAutoUpdate();
                     }
                 });
-        betaSwitch = addSetting(updates, "Beta program",
-                "Offers test builds before release. Leaving does not go back: you stay on the beta until the "
-                        + "next stable version.",
+        betaSwitch = addSetting(updates, Tr.t("Beta program"),
+                Tr.t("Offers test builds before release. Leaving does not go back: you stay on the beta until the "
+                        + "next stable version."),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -240,9 +245,9 @@ public class SettingsActivity extends Activity {
                     }
                 });
 
-        LinearLayout beta = group(second, "BETA");
-        withoutAdbSwitch = addSetting(beta, "Beta: reach the car without adb",
-                "Try it if the main screen says NOT CONNECTED.",
+        LinearLayout beta = group(second, Tr.t("BETA"));
+        withoutAdbSwitch = addSetting(beta, Tr.t("Beta: reach the car without adb"),
+                Tr.t("Try it if the main screen says NOT CONNECTED."),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -250,8 +255,8 @@ public class SettingsActivity extends Activity {
                     }
                 });
         rows.put(ROW_WITHOUT_ADB, withoutAdbSwitch.row);
-        if (CanBox.betaBuild(this)) engineGuessSwitch = addSetting(beta, "Beta: guess the engine start",
-                "Switch 15 s after ignition on when the head unit gives no engine speed.",
+        if (CanBox.betaBuild(this)) engineGuessSwitch = addSetting(beta, Tr.t("Beta: guess the engine start"),
+                Tr.t("Switch 15 s after ignition on when the head unit gives no engine speed."),
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -365,10 +370,10 @@ public class SettingsActivity extends Activity {
         nameLp.topMargin = dp(12);
         String state;
         if (ask) {
-            card.addView(Ui.text(this, "Not confirmed", 18, WARN, Ui.medium()), nameLp);
-            String why = CarSetup.why(detection, choice, confirmed, beta);
-            state = why == null || why.equals("not confirmed") ? "Nothing is sent to the car until you confirm."
-                    : "Nothing is sent: " + why + ".";
+            card.addView(Ui.text(this, Tr.t("Not confirmed"), 18, WARN, Ui.medium()), nameLp);
+            String why = CarSetup.whyShown(detection, choice, confirmed, beta);
+            state = why == null ? Tr.t("Nothing is sent to the car until you confirm.")
+                    : Tr.t("Nothing is sent: {0}.", why);
         } else {
             card.addView(Ui.text(this, CarSetup.choiceTitle(choice), 18, TEXT, Ui.medium()), nameLp);
             LinearLayout row = new LinearLayout(this);
@@ -382,7 +387,7 @@ public class SettingsActivity extends Activity {
                 rowLp.topMargin = dp(6);
                 card.addView(row, rowLp);
             }
-            state = CarSetup.mismatch(detection, choice) != null ? "Confirmed, although the head unit reports another."
+            state = CarSetup.mismatch(detection, choice) != null ? Tr.t("Confirmed, although the head unit reports another.")
                     : null;
         }
         if (state != null) {
@@ -393,7 +398,7 @@ public class SettingsActivity extends Activity {
             card.addView(v, vLp);
         }
 
-        TextView change = Ui.text(this, "Change CAN box", 18, TEXT, Ui.medium());
+        TextView change = Ui.text(this, Tr.t("Change CAN box"), 18, TEXT, Ui.medium());
         change.setGravity(Gravity.CENTER);
         change.setPadding(0, 0, 0, dp(Ui.shadowDp()));
         change.setFilterTouchesWhenObscured(true);
@@ -411,8 +416,91 @@ public class SettingsActivity extends Activity {
         addRow(group, card);
     }
 
+    /** System default, then each language in its own name. A change rebuilds this screen and, on return, the main one. */
+    private void languageRow(LinearLayout group) {
+        final String[] codes = new String[Tr.CODES.length + 1];
+        final String[] names = new String[codes.length];
+        codes[0] = "";
+        names[0] = Tr.t("System default");
+        System.arraycopy(Tr.CODES, 0, codes, 1, Tr.CODES.length);
+        System.arraycopy(Tr.NAMES, 0, names, 1, Tr.NAMES.length);
+        int current = 0;
+        for (int i = 1; i < codes.length; i++) {
+            if (codes[i].equals(Prefs.language(this))) current = i;
+        }
+        final int selected = current;
+        Spinner spinner = new Spinner(this, Spinner.MODE_DROPDOWN);
+        spinner.setBackgroundDrawable(Ui.ghost(this, false));
+        spinner.setPopupBackgroundDrawable(Ui.card(this));
+        spinner.setAdapter(new BaseAdapter() {
+            @Override
+            public int getCount() {
+                return names.length;
+            }
+
+            @Override
+            public Object getItem(int i) {
+                return names[i];
+            }
+
+            @Override
+            public long getItemId(int i) {
+                return i;
+            }
+
+            @Override
+            public View getView(int i, View convertView, ViewGroup parent) {
+                LinearLayout row = new LinearLayout(SettingsActivity.this);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(16), dp(10), dp(16), dp(10));
+                row.setMinimumHeight(dp(64));
+                LinearLayout label = new LinearLayout(SettingsActivity.this);
+                label.setOrientation(LinearLayout.VERTICAL);
+                label.addView(Ui.text(SettingsActivity.this, Tr.t("Language"), 18, TEXT, Ui.medium()));
+                label.addView(Ui.body(SettingsActivity.this, names[i], 14, MUTED));
+                row.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
+                LinearLayout.LayoutParams arrowLp = new LinearLayout.LayoutParams(-2, -2);
+                arrowLp.leftMargin = dp(12);
+                row.addView(Ui.text(SettingsActivity.this, "\u25BE", 22, TEXT, Ui.medium()), arrowLp);
+                row.setContentDescription(Tr.t("Language: {0}", names[i]));
+                return row;
+            }
+
+            @Override
+            public View getDropDownView(int i, View convertView, ViewGroup parent) {
+                TextView item = Ui.text(SettingsActivity.this, names[i], 18, i == selected ? ACCENT : TEXT,
+                        Ui.medium());
+                item.setGravity(Gravity.CENTER_VERTICAL);
+                item.setPadding(dp(20), 0, dp(20), 0);
+                item.setMinHeight(dp(56));
+                return item;
+            }
+        });
+        spinner.setSelection(selected, false);
+        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                // Also called once for the selection set above.
+                if (position != selected) setLanguage(codes[position]);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+        addRow(group, spinner);
+    }
+
+    private void setLanguage(String code) {
+        Prefs.setLanguage(this, code);
+        App.applyLanguage(this);
+        log("language: " + (code.isEmpty() ? "system default (" + Tr.code() + ")" : code));
+        recreate();
+    }
+
     private void addChip(LinearLayout row, String label, int color, int fill, int edge) {
-        TextView chip = Ui.text(this, label, 12, color, Ui.medium());
+        String shown = Tr.t(label);
+        TextView chip = Ui.text(this, shown, 12, color, Ui.medium());
         chip.setLetterSpacing(0.06f);
         chip.setGravity(Gravity.CENTER);
         chip.setSingleLine(true);
@@ -420,7 +508,7 @@ public class SettingsActivity extends Activity {
         chip.setBackgroundDrawable(Ui.chip(this, fill, edge));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(24));
         if (row.getChildCount() > 0) lp.leftMargin = dp(8);
-        chip.setContentDescription("Tag: " + label.toLowerCase(Locale.ROOT));
+        chip.setContentDescription(Tr.t("Tag: {0}", shown.toLowerCase(Locale.ROOT)));
         row.addView(chip, lp);
     }
 
@@ -439,7 +527,7 @@ public class SettingsActivity extends Activity {
         updateBusy = true;
         final Updater.Release found = available;
         handler.removeCallbacks(revertUpdate);
-        showUpdate(found == null || found.apkUrl == null ? "Checking…" : "Downloading " + Version.label(found.tag) + "…", MUTED, false);
+        showUpdate(found == null || found.apkUrl == null ? Tr.t("Checking…") : Tr.t("Downloading {0}…", Version.label(found.tag)), MUTED, false);
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -455,12 +543,12 @@ public class SettingsActivity extends Activity {
                         });
                     } else {
                         Updater.install(getApplicationContext(), found);
-                        finishUpdate("download done, waiting for Android's install prompt", "Waiting for Android…", TEXT, true);
+                        finishUpdate("download done, waiting for Android's install prompt", Tr.t("Waiting for Android…"), TEXT, true);
                     }
                 } catch (final Throwable e) {
                     boolean offline = e instanceof UnknownHostException || e instanceof ConnectException
                             || e instanceof SocketTimeoutException;
-                    finishUpdate("update failed: " + e, offline ? "No internet" : "Update failed", WARN, false);
+                    finishUpdate("update failed: " + e, offline ? Tr.t("No internet") : Tr.t("Update failed"), WARN, false);
                 }
             }
         }).start();
@@ -486,7 +574,7 @@ public class SettingsActivity extends Activity {
         } else {
             available = null;
             log("no update: latest release is " + latest.tag + ", installed is " + installed);
-            showUpdate("Up to date", TEXT, false);
+            showUpdate(Tr.t("Up to date"), TEXT, false);
             handler.postDelayed(revertUpdate, REVERT_MS);
         }
     }
@@ -524,8 +612,8 @@ public class SettingsActivity extends Activity {
     }
 
     private void showIdleUpdate() {
-        if (available != null) showUpdate("Install " + Version.label(available.tag), TEXT, true);
-        else showUpdate("Check for updates now", TEXT, false);
+        if (available != null) showUpdate(Tr.t("Install {0}", Version.label(available.tag)), TEXT, true);
+        else showUpdate(Tr.t("Check for updates now"), TEXT, false);
     }
 
     private void showUpdate(String label, int color, boolean primary) {
@@ -692,7 +780,7 @@ public class SettingsActivity extends Activity {
         Toggle t = new Toggle();
         t.row = row;
         t.title = title;
-        t.word = Ui.text(this, "Off", 16, MUTED, Ui.medium());
+        t.word = Ui.text(this, Tr.t("Off"), 16, MUTED, Ui.medium());
         t.word.setGravity(Gravity.RIGHT);
         t.word.setMinWidth(dp(32));
         LinearLayout.LayoutParams wordLp = new LinearLayout.LayoutParams(-2, -2);
@@ -707,9 +795,9 @@ public class SettingsActivity extends Activity {
     }
 
     private void renderSwitch(Toggle t, boolean on) {
-        t.word.setText(on ? "On" : "Off");
+        t.word.setText(on ? Tr.t("On") : Tr.t("Off"));
         t.word.setTextColor(on ? TEXT : MUTED);
-        t.row.setContentDescription(t.title + ": " + (on ? "on" : "off"));
+        t.row.setContentDescription(t.title + ": " + (on ? Tr.t("on") : Tr.t("off")));
         t.track.setOn(on, true);
     }
 

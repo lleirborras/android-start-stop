@@ -50,12 +50,17 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private static final int LINK_WAITING = 0, LINK_LIVE = 1, LINK_DOWN = -1;
 
     /** The diagnostics question, word for word in the first start and in the fallback dialog. */
-    static final String CONSENT_TITLE = "Share the app's log with the developer?";
-    static final String CONSENT_TEXT = "Send this app's log to the developer? Each line includes the app version, "
-            + "Android version, head unit model and a random ID. The log holds the commands "
-            + "sent to the car and the car's replies. With Record car data on, it also holds raw "
-            + "car data that may include vehicle details.\n\n"
-            + "You can change this later with Share diagnostics in Settings.";
+    static String consentTitle() {
+        return Tr.t("Share the app's log with the developer?");
+    }
+
+    static String consentText() {
+        return Tr.t("Send this app's log to the developer? Each line includes the app version, "
+                + "Android version, head unit model and a random ID. The log holds the commands "
+                + "sent to the car and the car's replies. With Record car data on, it also holds raw "
+                + "car data that may include vehicle details.\n\n"
+                + "You can change this later with Share diagnostics in Settings.");
+    }
 
     private final Handler handler = new Handler();
 
@@ -73,6 +78,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private boolean failFlash;     // the ring shows the failure colour for FAIL_FLASH_MS
     private String autoNote;       // "Switched off at engine start", for AUTO_NOTE_MS
     private boolean twUtilBlocked; // the last open failed because Android hides the vendor class
+    private String language;       // the language this screen was built in
 
     private float density;
     private LinearLayout linkBox;
@@ -134,8 +140,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         @Override
         public void run() {
             int outcome = manual.timeout();
-            if (outcome == ManualSwitch.NO_FRAME) showFailure("No answer from the car. Nothing sent.", Problem.NO_FRAME);
-            else if (outcome == ManualSwitch.NO_ANSWER) showResult("No answer from the car.", WARN);
+            if (outcome == ManualSwitch.NO_FRAME) showFailure(Tr.t("No answer from the car. Nothing sent."), Problem.NO_FRAME);
+            else if (outcome == ManualSwitch.NO_ANSWER) showResult(Tr.t("No answer from the car."), WARN);
             else if (outcome == ManualSwitch.SENT) showSent();
         }
     };
@@ -270,6 +276,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         density = getResources().getDisplayMetrics().density;
+        language = Tr.code();
         // Decided before anything can confirm a car: an install with a confirmed car skips the first start.
         Prefs.firstRunDone(this);
         box = new CanBox(this, this);
@@ -314,6 +321,11 @@ public class MainActivity extends Activity implements CanBox.Listener {
     @Override
     protected void onResume() {
         super.onResume();
+        // The Language setting changed in Settings.
+        if (!language.equals(Tr.code())) {
+            recreate();
+            return;
+        }
         link = LINK_WAITING;
         result = "";
         sendFailure = Problem.SENT_OR_NONE;
@@ -389,7 +401,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         boolean unknownBefore = Prefs.assumedState(this) == AssumedState.UNKNOWN;
         int bit = box.toggle();
         if (bit < 0) {
-            showFailure("Could not send to the car. Nothing sent.", Problem.REFUSED);
+            showFailure(Tr.t("Could not send to the car. Nothing sent."), Problem.REFUSED);
             return;
         }
         Prefs.recordSwitch(this, false);
@@ -490,8 +502,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         int action = manual.tap(BootService.running, shownLink() == LINK_DOWN);
         if (action == ManualSwitch.NOTHING) return;
         if (action == ManualSwitch.NO_LINK) {
-            flash(CanBox.setupDecision(this) == CarSetup.ASK ? "Confirm your car first. Nothing sent."
-                    : "Not connected to the car. Nothing sent.");
+            flash(CanBox.setupDecision(this) == CarSetup.ASK ? Tr.t("Confirm your car first. Nothing sent.")
+                    : Tr.t("Not connected to the car. Nothing sent."));
             return;
         }
         note = null;
@@ -581,17 +593,17 @@ public class MainActivity extends Activity implements CanBox.Listener {
                 || askingAboutDiagnostics) return;
         askingAboutDiagnostics = true;
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(CONSENT_TITLE)
-                .setMessage(CONSENT_TEXT)
+                .setTitle(consentTitle())
+                .setMessage(consentText())
                 .setCancelable(false)
-                .setPositiveButton("Share", new DialogInterface.OnClickListener() {
+                .setPositiveButton(Tr.t("Share"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         askingAboutDiagnostics = false;
                         setTelemetry(true);
                     }
                 })
-                .setNegativeButton("Don't share", new DialogInterface.OnClickListener() {
+                .setNegativeButton(Tr.t("Don't share"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         askingAboutDiagnostics = false;
@@ -660,22 +672,22 @@ public class MainActivity extends Activity implements CanBox.Listener {
         boolean sent = sentShown != AssumedState.UNKNOWN;
         int assumed = reported != null ? (reported ? AssumedState.ON : AssumedState.OFF) : sent ? sentShown : model;
 
-        switchButton.setText(pending ? "Sending…" : "Switch stop-start");
+        switchButton.setText(pending ? Tr.t("Sending…") : Tr.t("Switch stop-start"));
         int buttonColor = usable ? TEXT : DISABLED_TEXT;
         switchButton.setTextColor(buttonColor);
         switchBox.setBackgroundDrawable(usable ? Ui.primary(this) : Ui.neutral(this));
         boolean subShown = assumed != AssumedState.UNKNOWN && !pending && !bootBusy;
         switchSub.setVisibility(subShown ? View.VISIBLE : View.GONE);
-        switchSub.setText(assumed == AssumedState.ON ? "Turns it OFF" : "Turns it ON");
+        switchSub.setText(assumed == AssumedState.ON ? Tr.t("Turns it OFF") : Tr.t("Turns it ON"));
         switchSub.setTextColor(buttonColor);
         switchBox.setContentDescription(switchButton.getText() + (subShown ? ". " + switchSub.getText() : "")
-                + (usable || pending ? "" : ". Cannot send now"));
+                + (usable || pending ? "" : ". " + Tr.t("Cannot send now")));
 
         int stateColor = StateRing.color(assumed);
         boolean down = shown == LINK_DOWN;
         ring.setDim(down);
         String source = assumed == AssumedState.UNKNOWN ? ""
-                : reported != null ? ", from the car" : sent ? ", from the switch sent" : ", assumed";
+                : reported != null ? Tr.t("Read from the car.") : sent ? Tr.t("From the switch sent.") : Tr.t("Assumed.");
         String tag = assumed == AssumedState.UNKNOWN ? null
                 : reported != null ? "FROM THE CAR" : sent ? "SENT" : "ASSUMED";
         int tint = failFlash ? LINK_BAD : manual.phase() == ManualSwitch.AWAIT_FRAME ? WARN : 0;
@@ -688,11 +700,11 @@ public class MainActivity extends Activity implements CanBox.Listener {
             ring.tint(tint, tint != 0 ? 160 : 320);
         }
         if (!snap && last != shownLast && last != 0 && lastAtBoot) {
-            autoNote = "Switched off at engine start";
+            autoNote = Tr.t("Switched off at engine start");
             handler.removeCallbacks(clearAutoNote);
             handler.postDelayed(clearAutoNote, AUTO_NOTE_MS);
         }
-        String word = AssumedState.name(assumed).toUpperCase(Locale.ROOT);
+        String word = assumed == AssumedState.ON ? Tr.t("ON") : assumed == AssumedState.OFF ? Tr.t("OFF") : Tr.t("UNKNOWN");
         if (snap || !word.equals(shownWord)) crossfade(assumedWord, word, stateColor, !snap, 120, 200);
         if (tag == null) {
             stateTag.setVisibility(View.GONE);
@@ -701,7 +713,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
             int tagColor = reported != null ? ACCENT : sent ? REASON : WARN;
             stateTag.setBackgroundDrawable(Ui.chip(this, 0, tagColor));
             stateTag.setVisibility(View.VISIBLE);
-            crossfade(stateTag, tag, tagColor, !snap && confirmed, 120, 120);
+            crossfade(stateTag, Tr.t(tag), tagColor, !snap && confirmed, 120, 120);
         }
         shownState = assumed;
         shownTag = tag;
@@ -709,7 +721,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         shownLast = last;
         // The idle line, the last switch of this cycle, moves under the tag; any other line stays where it is.
         String time = f.idle && assumed != AssumedState.UNKNOWN
-                ? Feedback.clock(last) + " · " + (lastAtBoot ? "automatic" : "tap") : null;
+                ? Feedback.clock(last) + " · " + (lastAtBoot ? Tr.t("automatic") : Tr.t("tap")) : null;
         switchTime.setText(time != null ? time : "");
         switchTime.setVisibility(time != null ? View.VISIBLE : View.GONE);
         if (time != null && !time.equals(shownTime) && !snap && Motion.on(this)) {
@@ -717,8 +729,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
             switchTime.animate().alpha(1f).setDuration(200);
         }
         shownTime = time;
-        ring.setContentDescription("Stop-start is " + AssumedState.name(assumed).toLowerCase(Locale.ROOT) + source
-                + (time != null ? ", last switch " + time : ""));
+        ring.setContentDescription(Tr.t("Stop-start: {0}.", word) + (source.isEmpty() ? "" : " " + source)
+                + (time != null ? " " + Tr.t("Last switch {0}.", time) : ""));
 
         boolean unknown = reported == null && model == AssumedState.UNKNOWN;
         boolean followed = Prefs.applyAtBoot(this), canFollow = Prefs.canSetAssumed(this);
@@ -745,7 +757,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
                 statusLine.setTextColor(f.color == Feedback.WARN ? WARN : f.color == Feedback.MUTED ? MUTED : resultColor);
             }
         } else if (link == LINK_WAITING && !down) {
-            status = "Connecting…";
+            status = Tr.t("Connecting…");
             statusLine.setTextColor(MUTED);
         } else {
             status = hint;
@@ -779,19 +791,19 @@ public class MainActivity extends Activity implements CanBox.Listener {
         String label;
         int color;
         if (setup) {
-            label = "SET UP YOUR CAR ›";
+            label = Tr.t("SET UP YOUR CAR") + " ›";
             color = WARN;
         } else if (unsupported) {
-            label = "CAR NOT SUPPORTED";
+            label = Tr.t("CAR NOT SUPPORTED");
             color = WARN;
         } else if (shown == LINK_LIVE) {
-            label = "CONNECTED TO CAR";
+            label = Tr.t("CONNECTED TO CAR");
             color = ACCENT;
         } else if (shown == LINK_DOWN) {
-            label = "NOT CONNECTED";
+            label = Tr.t("NOT CONNECTED");
             color = LINK_BAD;
         } else {
-            label = "CONNECTING…";
+            label = Tr.t("CONNECTING…");
             color = WARN;
         }
         linkView.setText(label);
@@ -801,8 +813,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         if (shown == LINK_LIVE && !setup && !unsupported) dot.setColor(color);
         else dot.setStroke(dp(2), color);
         linkDot.setBackgroundDrawable(dot);
-        linkBox.setContentDescription("Link: " + label.replace(" ›", "").toLowerCase(Locale.ROOT)
-                + (setup ? ". Opens the car setup" : ""));
+        linkBox.setContentDescription(Tr.t("Link: {0}", label.replace(" ›", "").toLowerCase(Locale.ROOT))
+                + (setup ? ". " + Tr.t("Opens the car setup") : ""));
         linkBox.setClickable(setup);
         linkBox.setBackgroundDrawable(setup ? Ui.ghost(this, false) : null);
     }
@@ -855,7 +867,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         panelFix.setText(p.fixLabel);
         boolean help = p.help != null && p.fix != Problem.FIX_HELP;
         panelHelp.setVisibility(help ? View.VISIBLE : View.GONE);
-        panelHelp.setContentDescription("Help: " + p.title);
+        panelHelp.setContentDescription(Tr.t("Help: {0}", p.title));
         panel.setVisibility(View.VISIBLE);
         if (same || snap || !Motion.on(this)) return;
         panel.animate().cancel();
@@ -878,7 +890,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         // The row turns into "Car shows the other state": a second tap in the same place must not flip it.
         reportedAt = now;
         handler.postDelayed(rerender, HOLD_MS);
-        flash("Set by hand. Nothing sent to the car.");
+        flash(Tr.t("Set by hand. Nothing sent to the car."));
     }
 
     /** Logs what led to the shown state and flips it. Sends nothing to the car. */
@@ -891,8 +903,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         if (result == Prefs.REPORT_REFUSED) return;
         reportedAt = now;
         handler.postDelayed(rerender, HOLD_MS);
-        flash(result == Prefs.REPORT_LOGGED ? "Noted in the log. Nothing sent to the car."
-                : "Changed, but not logged: too many reports today. Nothing sent to the car.");
+        flash(result == Prefs.REPORT_LOGGED ? Tr.t("Noted in the log. Nothing sent to the car.")
+                : Tr.t("Changed, but not logged: too many reports today. Nothing sent to the car."));
     }
 
     /** Shrinks the state word to one line when the ring is small or the font scale is large. */
@@ -920,9 +932,9 @@ public class MainActivity extends Activity implements CanBox.Listener {
     }
 
     private void renderSwitch(Toggle t, boolean on) {
-        t.word.setText(on ? "On" : "Off");
+        t.word.setText(on ? Tr.t("On") : Tr.t("Off"));
         t.word.setTextColor(on ? TEXT : MUTED);
-        t.row.setContentDescription(t.title + ": " + (on ? "on" : "off"));
+        t.row.setContentDescription(t.title + ": " + (on ? Tr.t("on") : Tr.t("off")));
         t.track.setOn(on, true);
     }
 
@@ -1070,7 +1082,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         words.setGravity(Gravity.CENTER_HORIZONTAL);
         // Read out once, by the ring.
         words.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        TextView over = Ui.overline(this, "STOP-START");
+        TextView over = Ui.overline(this, Tr.t("STOP-START"));
         words.addView(over, new LinearLayout.LayoutParams(-2, -2));
         assumedWord = Ui.text(this, "", wordSp, TEXT, Ui.condensedBold());
         assumedWord.setIncludeFontPadding(false);
@@ -1153,7 +1165,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
                 onFix();
             }
         });
-        panelHelp = Ui.text(this, "Help", 16, TEXT, Ui.medium());
+        panelHelp = Ui.text(this, Tr.t("Help"), 16, TEXT, Ui.medium());
         panelHelp.setGravity(Gravity.CENTER);
         panelHelp.setPadding(dp(14), 0, dp(14), 0);
         panelHelp.setBackgroundDrawable(Ui.ghost(this, false));
@@ -1217,14 +1229,14 @@ public class MainActivity extends Activity implements CanBox.Listener {
         });
         header.addView(linkBox, new LinearLayout.LayoutParams(-2, dp(48)));
 
-        View help = headerIcon("Open Help", HeaderIcon.HELP);
+        View help = headerIcon(Tr.t("Open Help"), HeaderIcon.HELP);
         help.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 openOwn(HelpActivity.class);
             }
         });
-        View settings = headerIcon("Open Settings", HeaderIcon.SETTINGS);
+        View settings = headerIcon(Tr.t("Open Settings"), HeaderIcon.SETTINGS);
         settings.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -1253,7 +1265,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private void addFooter(LinearLayout column) {
         LinearLayout footer = new LinearLayout(this);
         footer.setGravity(Gravity.CENTER_VERTICAL);
-        TextView by = Ui.body(this, Version.label(versionName()) + " · by Lleïr Borràs", 14, MUTED);
+        TextView by = Ui.body(this, Tr.t("{0} · by Lleïr Borràs", Version.label(versionName())), 14, MUTED);
         by.setSingleLine(true);
         by.setEllipsize(TextUtils.TruncateAt.END);
         footer.addView(by, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -1276,7 +1288,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
 
     /** Switch off at engine start: a compact row with a drawn switch on the right; the whole row is tappable. */
     private Toggle addBootRow(LinearLayout column, LinearLayout.LayoutParams lp) {
-        String title = "Switch off at engine start";
+        String title = Tr.t("Switch off at engine start");
         LinearLayout card = new LinearLayout(this);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(16), dp(6), dp(16), dp(6 + Ui.shadowDp()));
@@ -1295,7 +1307,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         label.addView(name);
-        TextView hint = Ui.body(this, "One switch each time the engine starts.", 14, MUTED);
+        TextView hint = Ui.body(this, Tr.t("One switch each time the engine starts."), 14, MUTED);
         hint.setSingleLine(true);
         hint.setEllipsize(TextUtils.TruncateAt.END);
         label.addView(hint);
@@ -1304,7 +1316,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         Toggle t = new Toggle();
         t.row = card;
         t.title = title;
-        t.word = Ui.text(this, "Off", 16, MUTED, Ui.medium());
+        t.word = Ui.text(this, Tr.t("Off"), 16, MUTED, Ui.medium());
         t.word.setGravity(Gravity.RIGHT);
         t.word.setMinWidth(dp(32));
         LinearLayout.LayoutParams wordLp = new LinearLayout.LayoutParams(-2, -2);
@@ -1321,7 +1333,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
     /** "Car shows the other state", or Started and Stopped while the state is unknown, in the same place. */
     private View secondarySlot() {
         FrameLayout slot = new FrameLayout(this);
-        wrongButton = Ui.text(this, "Car shows the other state", 16, TEXT, Ui.medium());
+        wrongButton = Ui.text(this, Tr.t("Car shows the other state"), 16, TEXT, Ui.medium());
         wrongButton.setGravity(Gravity.CENTER);
         wrongButton.setBackgroundDrawable(Ui.ghost(this, false));
         wrongButton.setOnClickListener(new View.OnClickListener() {
@@ -1333,8 +1345,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         slot.addView(wrongButton, new FrameLayout.LayoutParams(-1, dp(48)));
 
         setRow = new LinearLayout(this);
-        setOnButton = setButton("Started", AssumedState.ON);
-        setOffButton = setButton("Stopped", AssumedState.OFF);
+        setOnButton = setButton(Tr.t("Started"), AssumedState.ON);
+        setOffButton = setButton(Tr.t("Stopped"), AssumedState.OFF);
         setRow.addView(setOnButton, new LinearLayout.LayoutParams(0, -1, 1f));
         LinearLayout.LayoutParams offLp = new LinearLayout.LayoutParams(0, -1, 1f);
         offLp.leftMargin = dp(8);

@@ -51,19 +51,20 @@ final class Feedback {
         if (note != null) {
             return new Feedback(note, WARN);
         } else if (autoSwitching) {
-            return new Feedback("Switching…", MUTED);
+            return new Feedback(Tr.t("Switching…"), MUTED);
         } else if (result.isEmpty() && pending) {
             return new Feedback("", KEEP);
         } else if (result.isEmpty() && setupNeeded) {
-            return new Feedback("Confirm your car before the app sends anything.", MUTED);
+            return new Feedback(Tr.t("Confirm your car before the app sends anything."), MUTED);
         } else if (result.isEmpty() && carUnsupported) {
-            return new Feedback("This car or CAN box is not supported. Nothing sent.", MUTED);
+            return new Feedback(Tr.t("This car or CAN box is not supported. Nothing sent."), MUTED);
         } else if (result.isEmpty() && linkDown) {
-            return new Feedback(LINK_REASON, MUTED, false, true);
+            return new Feedback(Tr.t("This head unit did not let the app reach the car."), MUTED, false, true);
         } else if (result.isEmpty() && bootSwitchFailed) {
-            return new Feedback("Automatic switch failed. Tap to switch.", WARN);
+            return new Feedback(Tr.t("Automatic switch failed. Tap to switch."), WARN);
         } else if (result.isEmpty() && lastSwitchAt != 0) {
-            return new Feedback(sent(lastSwitchAt) + (lastSwitchAtBoot ? " (automatic)" : ""), MUTED, true, false);
+            return new Feedback(lastSwitchAtBoot ? Tr.t("{0} (automatic)", sent(lastSwitchAt)) : sent(lastSwitchAt), MUTED, true,
+                    false);
         } else {
             return new Feedback(result, RESULT);
         }
@@ -71,13 +72,8 @@ final class Feedback {
 
     /** For example "Sent at 14:50": the line after a tap's switch, and the start of the idle line. */
     static String sent(long wallMs) {
-        return "Sent at " + clock(wallMs);
+        return Tr.t("Sent at {0}", clock(wallMs));
     }
-
-    /** Why a tap sends nothing while the link is down; also the caption of the wrong-state panel. */
-    static final String LINK_REASON = "This head unit did not let the app reach the car.";
-
-    private static final String NOT_FOLLOWED = "Not followed while Switch off at engine start is off.";
 
     /**
      * The one hint line under the state word. fromCar: the state was read from the car; sent: it is implied by a
@@ -87,13 +83,13 @@ final class Feedback {
     static String hint(int state, boolean fromCar, boolean sent, boolean canSwitch, boolean followed,
             boolean canFollow) {
         boolean on = state == AssumedState.ON;
-        if (fromCar) return on && canSwitch ? "Read from the car. Tap Switch to turn it off." : "Read from the car.";
-        if (sent) return followed ? "From the switch sent. Check the cluster." : NOT_FOLLOWED;
-        if (on && canSwitch) return "Assumed. Tap Switch to turn it off.";
-        if (state != AssumedState.UNKNOWN) return "Assumed. Check the instrument cluster.";
-        if (!followed) return NOT_FOLLOWED;
-        if (!canFollow) return "Cannot follow the ignition. Check the cluster.";
-        return "Unknown since ignition off. Check the cluster, then tap Started or Stopped.";
+        if (fromCar) return on && canSwitch ? Tr.t("Read from the car. Tap Switch to turn it off.") : Tr.t("Read from the car.");
+        if (sent) return followed ? Tr.t("From the switch sent. Check the cluster.") : Tr.t("Not followed while Switch off at engine start is off.");
+        if (on && canSwitch) return Tr.t("Assumed. Tap Switch to turn it off.");
+        if (state != AssumedState.UNKNOWN) return Tr.t("Assumed. Check the instrument cluster.");
+        if (!followed) return Tr.t("Not followed while Switch off at engine start is off.");
+        if (!canFollow) return Tr.t("Cannot follow the ignition. Check the cluster.");
+        return Tr.t("Unknown since ignition off. Check the cluster, then tap Started or Stopped.");
     }
 
     /** Wall-clock milliseconds as "HH:mm" in the device's time zone. */

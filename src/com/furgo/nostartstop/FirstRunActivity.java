@@ -123,20 +123,20 @@ public class FirstRunActivity extends Activity {
         int s = step();
         String title, body;
         if (s == FirstRun.WELCOME) {
-            title = "Stop-start off, every time you start the car";
-            body = "No Start-Stop turns your car's engine stop-start off for you each time the engine starts. "
-                    + "You can also switch it by tap.";
+            title = Tr.t("Stop-start off, every time you start the car");
+            body = Tr.t("No Start-Stop turns your car's engine stop-start off for you each time the engine starts. "
+                    + "You can also switch it by tap.");
         } else if (s == FirstRun.CAR) {
-            title = "Your car";
-            body = "Pick the CAN box your head unit uses. The app sends nothing to the car until you confirm it.";
+            title = Tr.t("Your car");
+            body = Tr.t("Pick the CAN box your head unit uses. The app sends nothing to the car until you confirm it.");
         } else if (s == FirstRun.AUTOMATIC) {
-            title = "Switch off at engine start";
-            body = "The app turns stop-start off every time the engine starts.";
+            title = Tr.t("Switch off at engine start");
+            body = Tr.t("The app turns stop-start off every time the engine starts.");
         } else if (s == FirstRun.DIAGNOSTICS) {
-            title = MainActivity.CONSENT_TITLE;
-            body = MainActivity.CONSENT_TEXT;
+            title = MainActivity.consentTitle();
+            body = MainActivity.consentText();
         } else {
-            title = "Ready to drive";
+            title = Tr.t("Ready to drive");
             body = FirstRun.doneText(Prefs.applyAtBoot(this));
         }
         TextView t = Ui.text(this, title, narrow ? 22 : 28, Ui.TEXT, Ui.medium());
@@ -212,20 +212,20 @@ public class FirstRunActivity extends Activity {
             if (i > 0) lp.leftMargin = dp(10);
             row.addView(d, lp);
         }
-        row.setContentDescription(index < n ? "Step " + (index + 1) + " of " + n : "All steps done");
+        row.setContentDescription(index < n ? Tr.t("Step {0} of {1}", index + 1, n) : Tr.t("All steps done"));
         return row;
     }
 
     private void carStep(LinearLayout column) {
         boolean confirmed = carConfirmed();
         if (confirmed) {
-            TextView v = Ui.text(this, "Confirmed: " + CarSetup.choiceTitle(Prefs.setupChoice(this)), 18, Ui.ACCENT,
+            TextView v = Ui.text(this, Tr.t("Confirmed: {0}", CarSetup.choiceTitle(Prefs.setupChoice(this))), 18, Ui.ACCENT,
                     Ui.medium());
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
             lp.topMargin = dp(20);
             column.addView(v, lp);
         }
-        TextView open = button(confirmed ? "Change CAN box" : "Choose your CAN box", !confirmed);
+        TextView open = button(confirmed ? Tr.t("Change CAN box") : Tr.t("Choose your CAN box"), !confirmed);
         open.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -242,7 +242,7 @@ public class FirstRunActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(4), dp(4), dp(4), dp(4 + Ui.shadowDp()));
         card.setBackgroundDrawable(Ui.card(this));
-        toggle(card, "Switch off at engine start", "One switch each time the engine starts.", automatic,
+        toggle(card, Tr.t("Switch off at engine start"), Tr.t("One switch each time the engine starts."), automatic,
                 new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -252,8 +252,9 @@ public class FirstRunActivity extends Activity {
                 });
         card.addView(Ui.line(this), new LinearLayout.LayoutParams(-1, 1));
         boolean on = StartListener.enabled(this);
-        toggle(card, "Background start", StartListener.available(this)
-                        ? "Optional. Starts the app when the head unit powers on." : "Not allowed by this head unit.",
+        toggle(card, Tr.t("Background start"), StartListener.available(this)
+                        ? Tr.t("Optional. Starts the app when the head unit powers on.")
+                        : Tr.t("Not allowed by this head unit."),
                 on, new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -266,7 +267,7 @@ public class FirstRunActivity extends Activity {
         lp.topMargin = dp(20);
         column.addView(card, lp);
         if (askedBackground && !on) {
-            TextView caption = Ui.body(this, "Not allowed yet. You can turn it on later in Settings.", 14, Ui.WARN);
+            TextView caption = Ui.body(this, Tr.t("Not allowed yet. You can turn it on later in Settings."), 14, Ui.WARN);
             LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(-1, -2);
             cLp.topMargin = dp(8);
             column.addView(caption, cLp);
@@ -276,8 +277,8 @@ public class FirstRunActivity extends Activity {
     private void diagnosticsStep(LinearLayout column) {
         LinearLayout row = new LinearLayout(this);
         boolean answered = Prefs.telemetryAnswered(this), on = Prefs.telemetry(this);
-        TextView share = button("Share", false);
-        TextView dont = button("Don't share", false);
+        TextView share = button(Tr.t("Share"), false);
+        TextView dont = button(Tr.t("Don't share"), false);
         if (answered) (on ? share : dont).setBackgroundDrawable(Ui.outlined(this, Ui.ACCENT));
         share.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -312,7 +313,7 @@ public class FirstRunActivity extends Activity {
         bar.setPadding(side, dp(10), side, dp(10));
         int s = step();
         if (index > 0) {
-            TextView back = button("Back", false);
+            TextView back = button(Tr.t("Back"), false);
             back.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -323,11 +324,11 @@ public class FirstRunActivity extends Activity {
         }
         bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         if (FirstRun.canSkip(s)) {
-            TextView skip = Ui.text(this, "Skip", 18, Ui.TEXT, Ui.medium());
+            TextView skip = Ui.text(this, Tr.t("Skip"), 18, Ui.TEXT, Ui.medium());
             skip.setGravity(Gravity.CENTER);
             skip.setPadding(dp(20), 0, dp(20), 0);
             skip.setBackgroundDrawable(Ui.ghost(this, false));
-            skip.setContentDescription(s == FirstRun.AUTOMATIC ? "Skip, leave the automatic switch as it is" : "Skip");
+            skip.setContentDescription(s == FirstRun.AUTOMATIC ? Tr.t("Skip, leave the automatic switch as it is") : Tr.t("Skip"));
             skip.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -339,7 +340,7 @@ public class FirstRunActivity extends Activity {
         boolean can = FirstRun.canNext(s, carConfirmed(), Prefs.telemetryAnswered(this));
         // On the diagnostics step the two answers move on; Next only once it is answered, on the way back.
         if (s != FirstRun.DIAGNOSTICS || can) {
-            TextView next = button(s == FirstRun.DONE ? "Done" : "Next", can);
+            TextView next = button(s == FirstRun.DONE ? Tr.t("Done") : Tr.t("Next"), can);
             next.setEnabled(can);
             if (!can) next.setTextColor(Ui.DISABLED_TEXT);
             next.setOnClickListener(new View.OnClickListener() {
@@ -375,13 +376,13 @@ public class FirstRunActivity extends Activity {
         row.setBackgroundDrawable(Ui.ghost(this, false));
         row.setClickable(true);
         row.setOnClickListener(onClick);
-        row.setContentDescription(title + ": " + (on ? "on" : "off"));
+        row.setContentDescription(title + ": " + (on ? Tr.t("on") : Tr.t("off")));
         LinearLayout label = new LinearLayout(this);
         label.setOrientation(LinearLayout.VERTICAL);
         label.addView(Ui.text(this, title, 18, Ui.TEXT, Ui.medium()));
         label.addView(Ui.body(this, hint, 14, Ui.MUTED));
         row.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView word = Ui.text(this, on ? "On" : "Off", 16, on ? Ui.TEXT : Ui.MUTED, Ui.medium());
+        TextView word = Ui.text(this, on ? Tr.t("On") : Tr.t("Off"), 16, on ? Ui.TEXT : Ui.MUTED, Ui.medium());
         LinearLayout.LayoutParams wordLp = new LinearLayout.LayoutParams(-2, -2);
         wordLp.leftMargin = dp(12);
         row.addView(word, wordLp);

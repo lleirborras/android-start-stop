@@ -245,7 +245,7 @@ final class StateRing extends View {
         super.onInitializeAccessibilityNodeInfo(info);
         info.setLongClickable(true);
         info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK,
-                "Switch stop-start"));
+                Tr.t("Switch stop-start")));
     }
 
     @Override
