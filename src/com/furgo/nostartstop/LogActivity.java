@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.LeadingMarginSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -18,6 +19,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.File;
+import java.util.ArrayDeque;
 
 /** The last lines of the log file, opened from Settings. Shows the diagnostics line above them. */
 public class LogActivity extends Activity {
@@ -31,6 +33,7 @@ public class LogActivity extends Activity {
     private static final int OFF_EDGE = 0xFF5B6678;
     private static final int MAX_LINES = 200;
     private static final long REREAD_MS = 2000;
+    private static final String TIME_COLUMN = "00:00:00  ";   // the time and the two spaces before each message
 
     private final Handler handler = new Handler();
     private float density;
@@ -86,7 +89,7 @@ public class LogActivity extends Activity {
 
     private View build() {
         // One padding for both widths: the screen has a single column, so split screen needs no rebuild.
-        int side = dp(16);
+        int side = dp(24);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
@@ -146,14 +149,22 @@ public class LogActivity extends Activity {
         readModified = modified;
         StringBuilder all = new StringBuilder();
         SpannableStringBuilder sb = new SpannableStringBuilder();
-        for (String s : LogFile.tail(this, MAX_LINES)) {
+        // Wrapped lines start under the message, not under the time.
+        int indent = Math.round(logView.getPaint().measureText(TIME_COLUMN));
+        ArrayDeque<String> lines = LogFile.tail(this, MAX_LINES);
+        int left = lines.size();
+        for (String s : lines) {
             all.append(s).append('\n');
             String line = LogLine.text(s);
-            if (sb.length() > 0) sb.append('\n');
             int start = sb.length();
             sb.append(line);
+            if (--left > 0) sb.append('\n');
             if (LogLine.warn(line)) {
                 sb.setSpan(new ForegroundColorSpan(WARN), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            if (line.length() > TIME_COLUMN.length() && line.charAt(2) == ':') {
+                sb.setSpan(new LeadingMarginSpan.Standard(0, indent), start, sb.length(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
         String now = all.toString();
