@@ -101,19 +101,14 @@ public class SetupActivity extends Activity {
         LinearLayout.LayoutParams reportsLp = new LinearLayout.LayoutParams(-1, -2);
         reportsLp.topMargin = dp(8);
         page.addView(reports, reportsLp);
-        TextView hint = text("Pick your CAN box. Nothing is sent to the car until you confirm.", 16, MUTED, false);
+        String reason = askReason();
+        // The 720 px head unit has little height: the reason to ask again replaces the general hint.
+        TextView hint = text(reason != null ? reason : "Pick your CAN box. Nothing is sent to the car until you confirm.",
+                16, reason != null ? WARN : MUTED, false);
         hint.setLineSpacing(0, 1.15f);
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(-1, -2);
         hintLp.topMargin = dp(4);
         page.addView(hint, hintLp);
-        String reason = askReason();
-        if (reason != null) {
-            TextView w = text(reason, 16, WARN, false);
-            w.setLineSpacing(0, 1.15f);
-            LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(-1, -2);
-            wLp.topMargin = dp(8);
-            page.addView(w, wLp);
-        }
 
         if (choices.length <= 2) {
             addGrid(page, choices, 80);
@@ -128,12 +123,26 @@ public class SetupActivity extends Activity {
             if (!untestedFirst) addUntested(page, untested);
         }
 
-        ScrollView scroll = new ScrollView(this);
+        final ScrollView scroll = new ScrollView(this);
         scroll.addView(page, new FrameLayout.LayoutParams(-1, -2));
+        scroll.post(new Runnable() {
+            @Override
+            public void run() {
+                // A preselected card further down, such as the last pick in another group, is brought into view.
+                int i = cardChoices.indexOf(selected);
+                if (i < 0) return;
+                View card = cards.get(i);
+                android.graphics.Rect r = new android.graphics.Rect();
+                card.getDrawingRect(r);
+                scroll.offsetDescendantRectToMyCoords(card, r);
+                if (r.bottom > scroll.getHeight()) scroll.scrollTo(0, r.top - dp(8));
+            }
+        });
 
-        banner = text("", 16, TEXT, false);
-        banner.setLineSpacing(0, 1.15f);
-        banner.setPadding(dp(20), dp(12), dp(20), dp(12));
+        banner = text("", narrow ? 16 : 15, TEXT, false);
+        banner.setLineSpacing(0, 1.1f);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setPadding(dp(16), dp(8), dp(16), dp(8));
         banner.setBackgroundDrawable(shape(CARD, 16, 1, WARN));
         LinearLayout.LayoutParams bannerLp = new LinearLayout.LayoutParams(-1, -2);
         bannerLp.leftMargin = side;
@@ -151,6 +160,14 @@ public class SetupActivity extends Activity {
                 confirm();
             }
         });
+        if (!narrow) {
+            // Wide: the warning sits beside "Use anyway", so it costs the list no height.
+            LinearLayout.LayoutParams inBar = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            inBar.gravity = Gravity.CENTER_VERTICAL;
+            banner.setMinHeight(dp(64));
+            inBar.rightMargin = dp(12);
+            buttons.addView(banner, inBar);
+        }
         buttons.addView(confirm, new LinearLayout.LayoutParams(0, dp(64), 1f));
         TextView notNow = text(getIntent().getBooleanExtra(EXTRA_CHANGE, false) ? "Cancel" : "Not now", 20, MUTED,
                 true);
@@ -171,7 +188,7 @@ public class SetupActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
-        root.addView(banner, bannerLp);
+        if (narrow) root.addView(banner, bannerLp);
         root.addView(buttons, new LinearLayout.LayoutParams(-1, -2));
         // The window's real width decides: split screen does not always come with a new configuration.
         root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
@@ -313,7 +330,19 @@ public class SetupActivity extends Activity {
         }
         String warning = CarSetup.mismatch(detection, selected);
         banner.setVisibility(warning == null ? View.GONE : View.VISIBLE);
-        if (warning != null) banner.setText(warning + " Use it only if you know the head unit is set up wrong.");
+        if (warning != null) {
+            // Short: the head unit's setting is in the line at the top, and the height is scarce.
+            banner.setText("Not what this head unit reports (" + CarSetup.detectionName(detection) + "). It may do "
+                    + "nothing, or something else in the car.");
+        }
+        if (!narrow) {
+            // Beside the warning, "Use anyway" only needs its own width.
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) confirm.getLayoutParams();
+            lp.width = warning == null ? 0 : LinearLayout.LayoutParams.WRAP_CONTENT;
+            lp.weight = warning == null ? 1f : 0f;
+            confirm.setPadding(warning == null ? 0 : dp(40), 0, warning == null ? 0 : dp(40), 0);
+            confirm.setLayoutParams(lp);
+        }
         confirm.setEnabled(selected != null);
         confirm.setText(CarSetup.confirmLabel(selected, warning));
         if (selected == null) {
