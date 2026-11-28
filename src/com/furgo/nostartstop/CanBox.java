@@ -41,7 +41,9 @@ final class CanBox {
     private static final String TAG = "NoStartStop";
     private static final int MAX_LINES_PER_FRAME_ID = 20;
     private static final int MAX_FRAME_IDS = 64;
-    private static final int MAX_FRAME_LINES = 400;
+    // High enough that frames changing often (counters, speed flags) do not use it up before a rare one, such as
+    // a stop-start state, changes: each id still logs at most MAX_LINES_PER_FRAME_ID.
+    private static final int MAX_FRAME_LINES = 2000;
     private static final int MAX_FUNCTION_LINES = 40;
     private static final int MAX_ENGINE_LINES = 100;
     private static final int MAX_BATTERY_LINES = 100;
