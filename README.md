@@ -245,7 +245,7 @@ The switch only appears in builds made with a PostHog key. Release builds get it
 - **Share** hands the newest 2000 lines (at most about 400 KB, the newest kept) as plain text to an app you pick, for example a mail or messaging app, with the subject `No Start-Stop log <version>`.
 - **Save to Download** (Android 10 and later, **Save** in split screen) writes the whole log, the older `nostartstop.log.1` first when it exists, to `Download/nostartstop-<yyyyMMdd-HHmm>.log` on the head unit's storage, and says where. It needs no storage permission. Older Android versions do not show it: use **Share** there.
 
-The app writes every line, from the screen and from its background services, to `nostartstop.log` in its private storage, where other apps and the head unit's file manager cannot read it: with **Record car data** on it may hold vehicle details. When it passes 512 KB it is renamed to `nostartstop.log.1` and a new file is started. Versions before this one kept it in `Android/data/com.furgo.nostartstop/files/`; the first start of this version moves it into private storage and deletes the old copy.
+The app writes every line, from the screen and from its background services, to `nostartstop.log` in its private storage, where other apps and the head unit's file manager cannot read it: with **Record car data** on it may hold vehicle details. When it passes 512 KB it is renamed to `nostartstop.log.1` and a new file is started. Versions before this one kept it in `Android/data/com.furgo.nostartstop/files/`; the first start of this version moves up to its newest 512 KB into private storage and always deletes the old files.
 
 The only ways out are the Log screen's buttons:
 

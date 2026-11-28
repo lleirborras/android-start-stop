@@ -5,13 +5,12 @@ import android.util.Log;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
 import java.util.Date;
@@ -36,7 +35,11 @@ final class LogFile {
         return f;
     }
 
-    /** Older versions kept the log in Android/data, which other apps with storage access can read on Android 9-10. */
+    /**
+     * Older versions kept the log in Android/data, which other apps with storage access can read on Android 9-10,
+     * and write on Android 9 and older: its content is taken as untrusted, at most MAX_BYTES of whole lines, the
+     * newest kept. The old files are deleted whatever happens, also when the private log already exists.
+     */
     private static void moveOld(Context c, File f) {
         File dir;
         try {
@@ -45,39 +48,47 @@ final class LogFile {
             return;
         }
         if (dir == null) return;
-        moveFile(new File(dir, NAME + ".1"), new File(f.getPath() + ".1"));
-        moveFile(new File(dir, NAME), f);
-    }
-
-    private static void moveFile(File from, File to) {
-        if (!from.exists()) return;
-        if (!to.exists() && from.renameTo(to)) return;
-        // Across storage volumes a rename fails: append the old lines in front of anything newer, then delete.
+        File old = new File(dir, NAME), older = new File(dir, NAME + ".1");
         try {
-            File tmp = new File(to.getPath() + ".tmp");
-            copy(from, tmp, false);
-            if (to.exists()) copy(to, tmp, true);
-            if (tmp.renameTo(to)) from.delete();
-            else tmp.delete();
-        } catch (IOException e) {
-            Log.w("NoStartStop", "log file: " + e);
-        }
-    }
-
-    private static void copy(File from, File to, boolean append) throws IOException {
-        InputStream in = new FileInputStream(from);
-        try {
-            OutputStream out = new FileOutputStream(to, append);
+            if (f.exists() || (!old.exists() && !older.exists())) return;
+            byte[] newer = tailOf(old, MAX_BYTES);
+            byte[] before = tailOf(older, MAX_BYTES - newer.length);
+            File tmp = new File(f.getPath() + ".tmp");
+            OutputStream out = new FileOutputStream(tmp);
             try {
-                byte[] buf = new byte[16 * 1024];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                out.write(before);
+                out.write(newer);
             } finally {
                 out.close();
             }
+            if (!tmp.renameTo(f)) tmp.delete();
+            rotate(f);
+        } catch (IOException | RuntimeException e) {
+            Log.w("NoStartStop", "log file: " + e);
         } finally {
-            in.close();
+            old.delete();
+            older.delete();
         }
+    }
+
+    /** At most max bytes from the end of the file, whole lines only; empty when it is missing. */
+    private static byte[] tailOf(File f, long max) throws IOException {
+        if (!f.exists() || max <= 0) return new byte[0];
+        RandomAccessFile r = new RandomAccessFile(f, "r");
+        try {
+            long length = r.length();
+            int n = (int) Math.min(length, max);
+            byte[] b = new byte[n];
+            r.seek(length - n);
+            r.readFully(b);
+            return LogMigration.wholeLines(b, n < length);
+        } finally {
+            r.close();
+        }
+    }
+
+    private static void rotate(File f) {
+        if (f.length() > MAX_BYTES) f.renameTo(new File(f.getPath() + ".1"));
     }
 
     /** Appends a timestamped line and returns it as written. */
@@ -86,7 +97,7 @@ final class LogFile {
         try {
             synchronized (LogFile.class) {
                 File f = file(c);
-                if (f.length() > MAX_BYTES) f.renameTo(new File(f.getPath() + ".1"));
+                rotate(f);
                 FileWriter w = new FileWriter(f, true);
                 try {
                     w.write(stamped + "\n");
