@@ -19,6 +19,7 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Asks which car this is. Nothing is sent to the car before a choice is confirmed here, see {@link CarSetup}. */
 public class SetupActivity extends Activity {
@@ -319,6 +320,7 @@ public class SetupActivity extends Activity {
         chip.setBackgroundDrawable(shape(fill, 12, edge != 0 ? 1 : 0, edge));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(24));
         if (chips.getChildCount() > 0) lp.leftMargin = dp(8);
+        chip.setContentDescription("Tag: " + label.toLowerCase(Locale.ROOT));
         chips.addView(chip, lp);
     }
 
@@ -329,6 +331,9 @@ public class SetupActivity extends Activity {
             boolean on = c.equals(selected);
             int edge = !on ? CHOICE_EDGE : CarSetup.beta(c) ? WARN : ACCENT;
             cards.get(i).setBackgroundDrawable(pressable(CARD, NEUTRAL, on ? 2 : 1, edge));
+            cards.get(i).setContentDescription(CarSetup.choiceTitle(c) + (on ? ", selected" : ", not selected")
+                    + (CarSetup.PSA_RAISE.equals(c) ? ", tested" : CarSetup.beta(c) ? ", untested" : "")
+                    + (CarSetup.matches(detection, c) ? ", matches this head unit" : ""));
             GradientDrawable ring = new GradientDrawable();
             ring.setShape(GradientDrawable.OVAL);
             ring.setStroke(dp(2), on ? edge : OFF_EDGE);

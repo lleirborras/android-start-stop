@@ -262,6 +262,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         FrameLayout track;
         View knob;
         TextView word;
+        View row;        // read out as "<title>: on" or "off"
+        String title;
     }
 
     @Override
@@ -566,6 +568,9 @@ public class MainActivity extends Activity implements CanBox.Listener {
         int stateColor = assumed == AssumedState.OFF ? ACCENT : assumed == AssumedState.ON ? TEXT : WARN;
         badge.setState(assumed);
         stateCard.setBackgroundDrawable(shape(CARD, 20, 2, stateColor));
+        badge.setContentDescription("Stop-start " + AssumedState.name(assumed).toLowerCase(Locale.ROOT)
+                + (assumed == AssumedState.UNKNOWN ? ""
+                : reported != null ? ", from the car" : sent ? ", from the switch sent" : ", assumed"));
         assumedWord.setText(AssumedState.name(assumed).toUpperCase(Locale.ROOT));
         fitWord();
         assumedWord.setTextColor(stateColor);
@@ -631,6 +636,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
             color = MUTED;
         }
         linkView.setText(label);
+        linkView.setContentDescription("Link: " + label.substring(label.indexOf(' ')).trim().replace(" ›", "")
+                .toLowerCase(Locale.ROOT));
         linkView.setTextColor(color);
         linkView.setClickable(setup);
         linkView.setBackgroundDrawable(bg);
@@ -694,6 +701,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private void renderSwitch(Toggle t, boolean on) {
         t.word.setText(on ? "On" : "Off");
         t.word.setTextColor(on ? TEXT : MUTED);
+        t.row.setContentDescription(t.title + ": " + (on ? "on" : "off"));
         t.track.setBackgroundDrawable(shape(on ? PRIMARY_PRESSED : NEUTRAL_PRESSED, 16, 0, 0));
         t.knob.setBackgroundDrawable(shape(on ? TEXT : MUTED, 12, 0, 0));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(24), dp(24));
@@ -853,6 +861,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         v.setMinHeight(dp(44));
         v.setCompoundDrawables(new HeaderIcon(icon, TEXT, dp(18)), null, null, null);
         v.setCompoundDrawablePadding(dp(8));
+        v.setContentDescription("Open " + label);
         // Outlined like Close on the other screens.
         StateListDrawable s = new StateListDrawable();
         s.addState(new int[]{android.R.attr.state_pressed}, shape(NEUTRAL_PRESSED, 16, 2, OFF_EDGE));
@@ -904,6 +913,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         card.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
 
         Toggle t = new Toggle();
+        t.row = card;
+        t.title = title;
         t.word = text("Off", 16, MUTED, true);
         t.word.setGravity(Gravity.RIGHT);
         t.word.setMinWidth(dp(32));

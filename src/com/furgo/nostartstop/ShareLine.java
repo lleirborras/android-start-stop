@@ -101,6 +101,10 @@ final class ShareLine {
         if (st.dot == ShareStatus.RING) d.setStroke(dp(1.5f), OFF_EDGE);
         else d.setColor(st.dot == ShareStatus.FAILED ? WARN : st.dot == ShareStatus.WAITING ? MUTED : ACCENT);
         dot.setBackgroundDrawable(d);
+        String state = st.dot == ShareStatus.RING ? "off" : st.dot == ShareStatus.FAILED ? "failed"
+                : st.dot == ShareStatus.WAITING ? "waiting" : st.pulse ? "sending" : "on";
+        dot.setContentDescription("Diagnostics " + state);
+        view.setContentDescription("Diagnostics " + state + ": " + text.getText());
         if (!st.pulse || !live) {
             stopPulse();
         } else if (pulse == null) {

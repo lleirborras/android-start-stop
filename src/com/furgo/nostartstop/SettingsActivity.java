@@ -22,6 +22,7 @@ import android.widget.Toast;
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.UnknownHostException;
+import java.util.Locale;
 
 /**
  * The car setup and the switches that are not needed every drive. The main screen closes its link while this is
@@ -89,6 +90,8 @@ public class SettingsActivity extends Activity {
         FrameLayout track;
         View knob;
         TextView word;
+        View row;        // read out as "<title>: on" or "off"
+        String title;
     }
 
     @Override
@@ -368,6 +371,7 @@ public class SettingsActivity extends Activity {
         chip.setBackgroundDrawable(shape(fill, 12, edge != 0 ? 1 : 0, edge));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(24));
         if (row.getChildCount() > 0) lp.leftMargin = dp(8);
+        chip.setContentDescription("Tag: " + label.toLowerCase(Locale.ROOT));
         row.addView(chip, lp);
     }
 
@@ -661,6 +665,8 @@ public class SettingsActivity extends Activity {
         card.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
 
         Toggle t = new Toggle();
+        t.row = card;
+        t.title = title;
         t.word = text("Off", 16, MUTED, true);
         t.word.setGravity(Gravity.RIGHT);
         t.word.setMinWidth(dp(32));
@@ -683,6 +689,7 @@ public class SettingsActivity extends Activity {
     private void renderSwitch(Toggle t, boolean on) {
         t.word.setText(on ? "On" : "Off");
         t.word.setTextColor(on ? TEXT : MUTED);
+        t.row.setContentDescription(t.title + ": " + (on ? "on" : "off"));
         t.track.setBackgroundDrawable(shape(on ? PRIMARY_PRESSED : NEUTRAL_PRESSED, 16, 0, 0));
         t.knob.setBackgroundDrawable(shape(on ? TEXT : MUTED, 12, 0, 0));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(24), dp(24));
