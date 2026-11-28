@@ -17,6 +17,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.File;
+
 /** The last lines of the log file, opened from Settings. Shows the diagnostics line above them. */
 public class LogActivity extends Activity {
     private static final int BG = 0xFF0B0E13;
@@ -27,7 +29,6 @@ public class LogActivity extends Activity {
     private static final int WARN = 0xFFFFB02E;
     private static final int NEUTRAL = 0xFF1D2430;
     private static final int OFF_EDGE = 0xFF5B6678;
-    private static final int NARROW_DP = 900;
     private static final int MAX_LINES = 200;
     private static final long REREAD_MS = 2000;
 
@@ -36,6 +37,7 @@ public class LogActivity extends Activity {
     private ScrollView scroll;
     private TextView logView;
     private String shown;            // the lines last drawn, so an unchanged file leaves the view alone
+    private long readLength = -1, readModified = -1;   // the file as last read
     private ShareLine share;         // null when the build has no PostHog key
 
     private final Runnable reread = new Runnable() {
@@ -58,7 +60,7 @@ public class LogActivity extends Activity {
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         density = getResources().getDisplayMetrics().density;
-        setContentView(build(getResources().getConfiguration().screenWidthDp < NARROW_DP));
+        setContentView(build());
     }
 
     @Override
@@ -82,8 +84,9 @@ public class LogActivity extends Activity {
         super.onPause();
     }
 
-    private View build(boolean narrow) {
-        int side = dp(narrow ? 16 : 32);
+    private View build() {
+        // One padding for both widths: the screen has a single column, so split screen needs no rebuild.
+        int side = dp(16);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
@@ -136,6 +139,11 @@ public class LogActivity extends Activity {
 
     /** Reads the file again; follows the newest line only while the view is already at the bottom. */
     private void readLog() {
+        File f = LogFile.file(this);
+        long length = f.length(), modified = f.lastModified();
+        if (length == readLength && modified == readModified) return;
+        readLength = length;
+        readModified = modified;
         StringBuilder all = new StringBuilder();
         SpannableStringBuilder sb = new SpannableStringBuilder();
         for (String s : LogFile.tail(this, MAX_LINES)) {
