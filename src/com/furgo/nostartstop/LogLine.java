@@ -19,4 +19,10 @@ final class LogLine {
         String lower = line.toLowerCase(Locale.ROOT);
         return lower.contains("fail") || lower.contains("unavailable") || lower.contains("error");
     }
+
+    /** Whether a log line is raw car data from Record car data: frames, the unit identity, engine readings. */
+    static boolean carData(String line) {
+        String t = text(line);
+        return t.matches("[0-9:]{8} {2}(frame |unit id |unit config |engine rpm=).*");
+    }
 }

@@ -126,14 +126,14 @@ public class LogActivity extends Activity {
         headerButton(header, "Share", narrow, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                shareLog();
+                confirmCarData(false);
             }
         });
         if (Build.VERSION.SDK_INT >= 29) {
             headerButton(header, narrow ? "Save" : "Save to Download", narrow, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    saveLog();
+                    confirmCarData(true);
                 }
             });
         }
@@ -183,6 +183,38 @@ public class LogActivity extends Activity {
     }
 
     /** Hands the newest lines to an app the user picks, as plain text. */
+    /**
+     * Raw car data (Record car data) may hold the VIN: the log then leaves the app only after a warning. A saved file
+     * sits in Download, where other apps on the head unit can read it.
+     */
+    private void confirmCarData(final boolean save) {
+        boolean carData = false;
+        for (String line : LogFile.tail(this, SHARE_LINES)) {
+            if (LogLine.carData(line)) {
+                carData = true;
+                break;
+            }
+        }
+        if (!carData) {
+            if (save) saveLog();
+            else shareLog();
+            return;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("The log holds raw car data")
+                .setMessage("It was recorded with Record car data and may include vehicle details such as the VIN."
+                        + (save ? " The file in Download can be read by other apps on the head unit." : ""))
+                .setPositiveButton(save ? "Save anyway" : "Share anyway", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        if (save) saveLog();
+                        else shareLog();
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private void shareLog() {
         StringBuilder sb = new StringBuilder();
         for (String line : LogFile.tail(this, SHARE_LINES)) sb.append(line).append('\n');
