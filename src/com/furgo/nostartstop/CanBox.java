@@ -45,6 +45,8 @@ final class CanBox {
     // a stop-start state, changes: each id still logs at most MAX_LINES_PER_FRAME_ID.
     private static final int MAX_FRAME_LINES = 2000;
     private static final int MAX_FUNCTION_LINES = 40;
+    /** Any app can send Microntek status broadcasts: a flood of changing frames must not fill the log. */
+    private static final LogBudget STATUS_LINES = new LogBudget(200);
     private static final int MAX_ENGINE_LINES = 100;
     private static final int MAX_BATTERY_LINES = 100;
     private static final long CAR_DATA_EVERY_MS = 10_000;
@@ -525,7 +527,7 @@ final class CanBox {
         }
         if (!Arrays.equals(b, lastFrame)) {
             lastFrame = b.clone();
-            log("status " + hex(b));
+            if (STATUS_LINES.take(SystemClock.elapsedRealtime())) log("status " + hex(b));
         }
         listener.onEcho(Protocol.echo(b));
         if (tw != null) firstFunction.run();
