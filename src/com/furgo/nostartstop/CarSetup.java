@@ -161,6 +161,25 @@ final class CarSetup {
         return "Profile " + p.code + ": " + p.name + " (beta, untested)";
     }
 
+    /** The title of a choice's card on the setup screen and in the settings. */
+    static String choiceTitle(String choice) {
+        if (PSA_RAISE.equals(choice)) return "PSA, Raise CAN box";
+        if (FYT_PSA.equals(choice)) return "PSA, Raise box on FYT";
+        if (MICRONTEK_PSA.equals(choice)) return "PSA, Raise box on Microntek";
+        if (NOT_LISTED.equals(choice)) return "My car is not listed";
+        CarProfile p = driven(profileCode(choice));
+        return p == null ? "Unknown choice" : "Profile " + p.code + ": " + p.name;
+    }
+
+    /** The line under {@link #choiceTitle}. */
+    static String choiceSub(String choice) {
+        if (PSA_RAISE.equals(choice)) return "Tested on a Citroën Jumpy";
+        if (FYT_PSA.equals(choice)) return "FYT head unit (Teyes, Joying…)";
+        if (MICRONTEK_PSA.equals(choice)) return "Microntek head unit (Dasaita, Xtrons…)";
+        if (NOT_LISTED.equals(choice)) return "Nothing is sent to the car.";
+        return driven(profileCode(choice)) == null ? "" : "Topway head unit";
+    }
+
     /** For the setup screen. */
     static String detectionLabel(String detection) {
         if (FYT.equals(detection)) return "This looks like an FYT head unit (Teyes, Joying and others).";

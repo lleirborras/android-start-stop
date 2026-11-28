@@ -117,6 +117,16 @@ public class CarSetupTest {
         check("FYT label", CarSetup.choiceLabel("fyt:psa_raise"),
                 "PSA with a Raise CAN box, FYT head unit (beta, untested)");
         check("not listed label", CarSetup.choiceLabel("not_listed"), "My car is not listed");
+        check("PSA title", CarSetup.choiceTitle("psa_raise"), "PSA, Raise CAN box");
+        check("FYT title", CarSetup.choiceTitle("fyt:psa_raise"), "PSA, Raise box on FYT");
+        check("Microntek title", CarSetup.choiceTitle("microntek:psa_raise"), "PSA, Raise box on Microntek");
+        check("profile title", CarSetup.choiceTitle("profile:111"), "Profile 111: Raise, VW MQB");
+        check("not listed title", CarSetup.choiceTitle("not_listed"), "My car is not listed");
+        check("PSA sub", CarSetup.choiceSub("psa_raise"), "Tested on a Citroën Jumpy");
+        check("FYT sub", CarSetup.choiceSub("fyt:psa_raise"), "FYT head unit (Teyes, Joying…)");
+        check("Microntek sub", CarSetup.choiceSub("microntek:psa_raise"), "Microntek head unit (Dasaita, Xtrons…)");
+        check("profile sub", CarSetup.choiceSub("profile:111"), "Topway head unit");
+        check("not listed sub", CarSetup.choiceSub("not_listed"), "Nothing is sent to the car.");
         check("van detection", CarSetup.detectionLabel(VAN),
                 "The head unit is set up for profile 961: Raise, PSA and Opel.");
         check("no detection", CarSetup.detectionLabel(NONE), "The head unit does not say which car it is set up for.");
