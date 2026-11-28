@@ -6,19 +6,20 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.provider.MediaStore;
+import android.text.Layout;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.LeadingMarginSpan;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -40,14 +41,9 @@ import java.util.Locale;
 
 /** The last lines of the log file, opened from Settings. Shows the diagnostics line above them. */
 public class LogActivity extends Activity {
-    private static final int BG = 0xFF0B0E13;
-    private static final int CARD = 0xFF151A22;
-    private static final int CARD_EDGE = 0xFF232A35;
-    private static final int TEXT = 0xFFEAEFF5;
-    private static final int MUTED = 0xFF8792A2;
-    private static final int WARN = 0xFFFFB02E;
-    private static final int NEUTRAL = 0xFF1D2430;
-    private static final int OFF_EDGE = 0xFF5B6678;
+    private static final int TEXT = Ui.TEXT;
+    private static final int MUTED = Ui.MUTED;
+    private static final int WARN = Ui.WARN;
     private static final int MAX_LINES = 200;
     private static final long REREAD_MS = 2000;
     private static final int SHARE_LINES = 2000;
@@ -112,13 +108,14 @@ public class LogActivity extends Activity {
         int side = dp(24);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG);
-        root.setPadding(side, dp(8), side, dp(12));
+        // A flat ground: the lines are the content.
+        root.setBackgroundColor(Ui.BG_TOP);
+        root.setPadding(side, 0, side, dp(12));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setMinimumHeight(dp(44));
-        TextView title = text("LOG", 22, TEXT, true);
+        header.setMinimumHeight(dp(64));
+        TextView title = Ui.text(this, "LOG", 20, TEXT, Ui.medium());
         title.setLetterSpacing(0.12f);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         boolean narrow = getResources().getConfiguration().screenWidthDp < 900;
@@ -152,18 +149,19 @@ public class LogActivity extends Activity {
             root.addView(share.view, shareLp);
         }
 
+        LinearLayout.LayoutParams lineLp = new LinearLayout.LayoutParams(-1, 1);
+        lineLp.topMargin = dp(12);
+        root.addView(Ui.line(this), lineLp);
         scroll = new ScrollView(this);
-        scroll.setBackgroundDrawable(shape(CARD, 16, 1, CARD_EDGE));
-        logView = text("", 15, MUTED, false);
+        logView = Ui.body(this, "", 15, Ui.REASON);
         logView.setTypeface(Typeface.MONOSPACE);
         logView.setLineSpacing(0, 1.2f);
-        logView.setPadding(dp(20), dp(16), dp(20), dp(16));
+        logView.setPadding(0, dp(12), 0, dp(12));
         scroll.addView(logView, new FrameLayout.LayoutParams(-1, -2));
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, 0, 1f);
-        scrollLp.topMargin = dp(12);
-        root.addView(scroll, scrollLp);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        root.addView(Ui.line(this), new LinearLayout.LayoutParams(-1, 1));
 
-        TextView path = text("Kept in the app's private storage. Use Share or Save to Download.", 13, MUTED, false);
+        TextView path = Ui.body(this, "Kept in the app's private storage. Use Share or Save to Download.", 14, MUTED);
         LinearLayout.LayoutParams pathLp = new LinearLayout.LayoutParams(-1, -2);
         pathLp.topMargin = dp(8);
         root.addView(path, pathLp);
@@ -173,12 +171,12 @@ public class LogActivity extends Activity {
     }
 
     private void headerButton(LinearLayout header, String label, boolean narrow, View.OnClickListener onClick) {
-        TextView b = text(label, 16, TEXT, true);
+        TextView b = Ui.text(this, label, 16, TEXT, Ui.medium());
         b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(narrow ? 14 : 24), 0, dp(narrow ? 14 : 24), 0);
-        b.setBackgroundDrawable(shape(NEUTRAL, 16, 2, OFF_EDGE));
+        b.setPadding(dp(narrow ? 14 : 24), 0, dp(narrow ? 14 : 24), dp(Ui.shadowDp()));
+        b.setBackgroundDrawable(Ui.neutral(this));
         b.setOnClickListener(onClick);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(48));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(48 + Ui.shadowDp()));
         lp.leftMargin = dp(8);
         header.addView(b, lp);
     }
@@ -339,6 +337,7 @@ public class LogActivity extends Activity {
         SpannableStringBuilder sb = new SpannableStringBuilder();
         // Wrapped lines start under the message, not under the time.
         int indent = Math.round(logView.getPaint().measureText(TIME_COLUMN));
+        int bar = dp(3), gap = dp(12);
         ArrayDeque<String> lines = LogFile.tail(this, MAX_LINES);
         int left = lines.size();
         for (String s : lines) {
@@ -347,13 +346,16 @@ public class LogActivity extends Activity {
             int start = sb.length();
             sb.append(line);
             if (--left > 0) sb.append('\n');
-            if (LogLine.warn(line)) {
+            boolean warn = LogLine.warn(line);
+            boolean timed = line.length() > TIME_COLUMN.length() && line.charAt(2) == ':';
+            if (warn) {
                 sb.setSpan(new ForegroundColorSpan(WARN), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-            if (line.length() > TIME_COLUMN.length() && line.charAt(2) == ':') {
-                sb.setSpan(new LeadingMarginSpan.Standard(0, indent), start, sb.length(),
+            } else if (timed) {
+                sb.setSpan(new ForegroundColorSpan(MUTED), start, start + TIME_COLUMN.length() - 2,
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
+            sb.setSpan(new Margin(gap, timed ? indent : 0, bar, warn ? WARN : 0), start, sb.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         String now = all.toString();
         if (now.equals(shown)) return;
@@ -371,21 +373,34 @@ public class LogActivity extends Activity {
         }
     }
 
-    private TextView text(String s, float sp, int color, boolean bold) {
-        TextView v = new TextView(this);
-        v.setText(s);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        v.setTextColor(color);
-        v.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-        return v;
-    }
+    /** The same margin before every line, a 3 dp bar in it for a warning, and wrapped lines under the message. */
+    private static final class Margin implements LeadingMarginSpan {
+        private final int gap, indent, bar, color;
 
-    private GradientDrawable shape(int fill, int radiusDp, int strokeDp, int stroke) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(fill);
-        d.setCornerRadius(dp(radiusDp));
-        if (strokeDp > 0) d.setStroke(dp(strokeDp), stroke);
-        return d;
+        Margin(int gap, int indent, int bar, int color) {
+            this.gap = gap;
+            this.indent = indent;
+            this.bar = bar;
+            this.color = color;
+        }
+
+        @Override
+        public int getLeadingMargin(boolean first) {
+            return gap + (first ? 0 : indent);
+        }
+
+        @Override
+        public void drawLeadingMargin(Canvas c, Paint p, int x, int dir, int top, int baseline, int bottom,
+                CharSequence text, int start, int end, boolean first, Layout layout) {
+            if (color == 0) return;
+            Paint.Style style = p.getStyle();
+            int was = p.getColor();
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(color);
+            c.drawRect(Math.min(x, x + dir * bar), top, Math.max(x, x + dir * bar), bottom, p);
+            p.setStyle(style);
+            p.setColor(was);
+        }
     }
 
     private int dp(float v) {
