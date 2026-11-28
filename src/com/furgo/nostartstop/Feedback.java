@@ -11,10 +11,17 @@ final class Feedback {
 
     final String text;
     final int color;
+    /** The line only gives the time of the last switch, which the main screen may show beside the state tag. */
+    final boolean idle;
 
     private Feedback(String text, int color) {
+        this(text, color, false);
+    }
+
+    private Feedback(String text, int color, boolean idle) {
         this.text = text;
         this.color = color;
+        this.idle = idle;
     }
 
     /**
@@ -53,7 +60,7 @@ final class Feedback {
         } else if (result.isEmpty() && bootSwitchFailed) {
             return new Feedback("Automatic switch failed. Tap to switch.", WARN);
         } else if (result.isEmpty() && lastSwitchAt != 0) {
-            return new Feedback(sent(lastSwitchAt) + (lastSwitchAtBoot ? " (automatic)" : ""), MUTED);
+            return new Feedback(sent(lastSwitchAt) + (lastSwitchAtBoot ? " (automatic)" : ""), MUTED, true);
         } else {
             return new Feedback(result, RESULT);
         }

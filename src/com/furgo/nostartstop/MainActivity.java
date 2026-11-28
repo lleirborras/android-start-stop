@@ -86,6 +86,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
     private TextView assumedHint;
     private TextView stateTag;       // ASSUMED, FROM THE CAR or SENT under the state word
     private TextView switchTime;     // beside the tag: the time of the last switch, "21:57 · automatic"
+    private LinearLayout tagRow;
     /** The state a tap's switch implies while the model is unknown, or UNKNOWN; sentShownFor is that switch's time. */
     private int sentShown = AssumedState.UNKNOWN;
     private long sentShownFor;
@@ -153,6 +154,16 @@ public class MainActivity extends Activity implements CanBox.Listener {
         @Override
         public void run() {
             renderFooter();
+        }
+    };
+
+    /** After a confirmed tap: the time then shows beside the tag, like an automatic switch. */
+    private final Runnable clearSent = new Runnable() {
+        @Override
+        public void run() {
+            if (resultColor != ACCENT) return;
+            result = "";
+            render();
         }
     };
 
@@ -332,6 +343,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         setupPending = false;
         handler.removeCallbacks(requery);
         handler.removeCallbacks(phaseTimeout);
+        handler.removeCallbacks(clearSent);
         BootService.onRunningChanged = null;
         if (Prefs.onAssumedChanged == assumedChanged) Prefs.onAssumedChanged = null;
         if (Telemetry.onChange == shareChanged) Telemetry.onChange = null;
@@ -391,6 +403,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
 
     private void showSent() {
         showResult(Feedback.sent(System.currentTimeMillis()), ACCENT);
+        handler.removeCallbacks(clearSent);
+        handler.postDelayed(clearSent, NOTE_MS);
     }
 
     @Override
@@ -460,12 +474,12 @@ public class MainActivity extends Activity implements CanBox.Listener {
         if (!Telemetry.configured() || Prefs.telemetryAnswered(this) || askingAboutDiagnostics) return;
         askingAboutDiagnostics = true;
         new AlertDialog.Builder(this)
-                .setTitle("Share this log with the developer?")
+                .setTitle("Share the app's log with the developer?")
                 .setMessage("Send this app's log to the developer? Each line includes the app version, "
                         + "Android version, head unit model and a random ID. The log holds the commands "
                         + "sent to the car and the car's replies. With Record car data on, it also holds raw "
                         + "car data that may include vehicle details.\n\n"
-                        + "You can change this later with the Share diagnostics switch.")
+                        + "You can change this later with Share diagnostics in Settings.")
                 .setCancelable(false)
                 .setPositiveButton("Share", new DialogInterface.OnClickListener() {
                     @Override
@@ -565,15 +579,16 @@ public class MainActivity extends Activity implements CanBox.Listener {
             stateTag.setVisibility(View.VISIBLE);
         }
         // The idle line, the last switch of this cycle, moves next to the tag; any other line stays where it is.
-        boolean idle = f.color == Feedback.MUTED && last != 0
-                && f.text.equals(Feedback.sent(last) + (lastAtBoot ? " (automatic)" : ""));
-        String time = idle && assumed != AssumedState.UNKNOWN
+        String time = f.idle && assumed != AssumedState.UNKNOWN
                 ? Feedback.clock(last) + " · " + (lastAtBoot ? "automatic" : "tap") : null;
-        feedback.setText(time != null ? "" : f.text);
-        switchTime.setText(time != null && !narrow ? time : "");
-        String hint = Feedback.hint(assumed, reported != null, sent, usable, Prefs.applyAtBoot(this),
-                Prefs.canSetAssumed(this));
-        assumedHint.setText(time != null && narrow ? hint + "  " + time : hint);
+        String line = time != null ? "" : f.text;
+        feedback.setText(line);
+        feedback.setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
+        switchTime.setText(time != null ? time : "");
+        switchTime.setVisibility(time != null ? View.VISIBLE : View.GONE);
+        tagRow.setVisibility(assumed == AssumedState.UNKNOWN ? View.GONE : View.VISIBLE);
+        assumedHint.setText(Feedback.hint(assumed, reported != null, sent, usable, Prefs.applyAtBoot(this),
+                Prefs.canSetAssumed(this)));
         boolean unknown = reported == null && model == AssumedState.UNKNOWN;
         boolean free = !pending && !bootBusy && SystemClock.elapsedRealtime() >= reportedAt + HOLD_MS;
         wrongButton.setVisibility(unknown || reported != null ? View.GONE : View.VISIBLE);
@@ -699,6 +714,8 @@ public class MainActivity extends Activity implements CanBox.Listener {
         switchBox.setOrientation(LinearLayout.VERTICAL);
         switchBox.setGravity(Gravity.CENTER);
         switchBox.setClickable(true);
+        // An overlay from another app must not be able to pass a tap through to the car.
+        switchBox.setFilterTouchesWhenObscured(true);
         switchBox.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -921,6 +938,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         card.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout tags = new LinearLayout(this);
+        tagRow = tags;
         tags.setGravity(Gravity.CENTER_VERTICAL);
         stateTag = text("", 16, MUTED, true);
         stateTag.setLetterSpacing(0.08f);
@@ -930,13 +948,20 @@ public class MainActivity extends Activity implements CanBox.Listener {
         tags.addView(stateTag, new LinearLayout.LayoutParams(-2, -2));
         switchTime = text("", 14, MUTED, false);
         switchTime.setSingleLine(true);
-        switchTime.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams timeLp = new LinearLayout.LayoutParams(0, -2, 1f);
-        timeLp.leftMargin = dp(12);
-        tags.addView(switchTime, timeLp);
+        switchTime.setVisibility(View.GONE);
         LinearLayout.LayoutParams tagsLp = new LinearLayout.LayoutParams(-1, -2);
         tagsLp.topMargin = dp(6);
         card.addView(tags, tagsLp);
+        if (narrow) {
+            // Its own line before the hint, so the hint's ellipsis can never cut the time.
+            LinearLayout.LayoutParams timeLp = new LinearLayout.LayoutParams(-1, -2);
+            timeLp.topMargin = dp(4);
+            card.addView(switchTime, timeLp);
+        } else {
+            LinearLayout.LayoutParams timeLp = new LinearLayout.LayoutParams(0, -2, 1f);
+            timeLp.leftMargin = dp(12);
+            tags.addView(switchTime, timeLp);
+        }
 
         assumedHint = text("", narrow ? 16 : 20, TEXT, false);
         assumedHint.setMaxLines(2);
@@ -946,6 +971,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         card.addView(assumedHint, hintLp);
 
         feedback = text("", 16, MUTED, true);
+        feedback.setVisibility(View.GONE);
         LinearLayout.LayoutParams feedbackLp = new LinearLayout.LayoutParams(-1, -2);
         feedbackLp.topMargin = dp(2);
         card.addView(feedback, feedbackLp);
