@@ -97,10 +97,26 @@ final class DeviceWatch {
         }
     }
 
-    /** "system", "not a system app" or "absent", for the log. */
+    /** "system", "not a system app" or "absent", with its signing certificate's SHA-256 prefix, for the log. */
     static String vendorCarKind(Context c) {
-        return installed(c, CarProfile.VENDOR_PACKAGE) ? "system"
-                : present(c, CarProfile.VENDOR_PACKAGE) ? "not a system app" : "absent";
+        if (!present(c, CarProfile.VENDOR_PACKAGE)) return "absent";
+        return (installed(c, CarProfile.VENDOR_PACKAGE) ? "system" : "not a system app") + ", cert "
+                + certPrefix(c, CarProfile.VENDOR_PACKAGE);
+    }
+
+    /** The first 8 bytes of the SHA-256 of the package's first signing certificate, in hex, or "?". */
+    @SuppressWarnings("deprecation")
+    private static String certPrefix(Context c, String pkg) {
+        try {
+            android.content.pm.Signature[] sigs = c.getPackageManager()
+                    .getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNATURES).signatures;
+            byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(sigs[0].toByteArray());
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < 8; i++) b.append(String.format("%02x", d[i] & 0xff));
+            return b.toString();
+        } catch (Throwable e) {
+            return "?";
+        }
     }
 
     /** Only as part of the system: a sideloaded copy of a vendor app does not make this that head unit. */

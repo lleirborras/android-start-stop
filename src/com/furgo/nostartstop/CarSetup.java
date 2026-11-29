@@ -95,8 +95,8 @@ final class CarSetup {
      * box, so no need to ask again. v0.23.0 missed the profile of non-system car apps and asked with none.
      */
     private static boolean namedSince(String detection, String choice, String confirmedDetection) {
-        return NONE.equals(confirmedDetection) && detectedCode(detection) != null && !NOT_LISTED.equals(choice)
-                && mismatch(detection, choice) == null;
+        // A positive match only: a profile the app does not know asks again.
+        return NONE.equals(confirmedDetection) && !NOT_LISTED.equals(choice) && matches(detection, choice);
     }
 
     /**

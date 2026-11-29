@@ -42,6 +42,8 @@ public class CarSetupTest {
         check("profile named since, not listed", CarSetup.decide(VAN, "not_listed", NONE, STABLE), ASK);
         check("profile named since, its beta profile", CarSetup.decide(VW, "profile:111", NONE, BETA), CarSetup.SEND);
         check("profile gone still asks", CarSetup.decide(NONE, "psa_raise", VAN, STABLE), ASK);
+        check("unknown profile named since asks", CarSetup.decide("topway:999", "psa_raise", NONE, STABLE), ASK);
+        check("untested profile named since asks", CarSetup.decide(FORD, "psa_raise", NONE, STABLE), ASK);
         check("unknown stored choice", CarSetup.decide(VAN, "something", VAN, BETA), ASK);
         check("undriven profile stored", CarSetup.decide(VAN, "profile:880", VAN, BETA), ASK);
 
