@@ -73,8 +73,9 @@ final class Protocol {
     }
 
     /** Worth a new battery line: nothing logged yet, or at least 0.2 V of change. */
+    /** Half a volt: the alternator's ripple (14.8 to 15.1 V) is no news, ignition off or charging is. */
     static boolean batteryChanged(int lastCentivolts, int centivolts) {
-        return lastCentivolts < 0 || Math.abs(centivolts - lastCentivolts) >= 20;
+        return lastCentivolts < 0 || Math.abs(centivolts - lastCentivolts) >= 50;
     }
 
     static String volts(int centivolts) {

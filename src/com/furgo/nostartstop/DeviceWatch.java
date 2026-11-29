@@ -55,10 +55,16 @@ final class DeviceWatch {
         return BootId.facts(count, SystemClock.elapsedRealtime()) + ", " + networkNow(c);
     }
 
-    /** Version name of the vendor app com.tw.car, which names the CAN box profile, or null when it is absent or not a system app. */
+    /**
+     * Version name of the vendor app com.tw.car, which names the CAN box profile, or null when it is absent, or when
+     * it is neither a system app nor on a Topway unit.
+     */
     static String vendorCarVersion(Context c) {
-        // A user-installed app could take the package name and pick the profile the app drives.
-        if (!installed(c, CarProfile.VENDOR_PACKAGE)) return null;
+        // Topway units ship com.tw.car as a normal app, so on one (TWUtil is in the framework, no app can add it) any
+        // copy counts. Elsewhere a user-installed app could take the package name and pick the profile.
+        if (!installed(c, CarProfile.VENDOR_PACKAGE) && !(topway() && present(c, CarProfile.VENDOR_PACKAGE))) {
+            return null;
+        }
         try {
             return c.getPackageManager().getPackageInfo(CarProfile.VENDOR_PACKAGE, 0).versionName;
         } catch (Throwable e) {
@@ -80,6 +86,21 @@ final class DeviceWatch {
         } catch (Throwable e) {
             return false;
         }
+    }
+
+    private static boolean present(Context c, String pkg) {
+        try {
+            c.getPackageManager().getApplicationInfo(pkg, 0);
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** "system", "not a system app" or "absent", for the log. */
+    static String vendorCarKind(Context c) {
+        return installed(c, CarProfile.VENDOR_PACKAGE) ? "system"
+                : present(c, CarProfile.VENDOR_PACKAGE) ? "not a system app" : "absent";
     }
 
     /** Only as part of the system: a sideloaded copy of a vendor app does not make this that head unit. */
