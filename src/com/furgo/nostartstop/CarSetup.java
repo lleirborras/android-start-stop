@@ -84,9 +84,19 @@ final class CarSetup {
 
     /** confirmedDetection is the detection the choice was confirmed against; both are null until confirmed. */
     static int decide(String detection, String choice, String confirmedDetection, boolean beta) {
-        if (choice == null || confirmedDetection == null || !confirmedDetection.equals(detection)) return ASK;
+        if (choice == null || confirmedDetection == null) return ASK;
+        if (!confirmedDetection.equals(detection) && !namedSince(detection, choice, confirmedDetection)) return ASK;
         if (!available(choice, beta)) return ASK;
         return NOT_LISTED.equals(choice) ? REFUSE : SEND;
+    }
+
+    /**
+     * Confirmed while the head unit named no profile, which now names one the choice fits: nothing changed for the CAN
+     * box, so no need to ask again. v0.23.0 missed the profile of non-system car apps and asked with none.
+     */
+    private static boolean namedSince(String detection, String choice, String confirmedDetection) {
+        // A positive match only: a profile the app does not know asks again.
+        return NONE.equals(confirmedDetection) && !NOT_LISTED.equals(choice) && matches(detection, choice);
     }
 
     /**
