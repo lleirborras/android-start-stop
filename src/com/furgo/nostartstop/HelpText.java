@@ -738,6 +738,26 @@ final class HelpText {
                     + "le nuove righe finché sei in fondo. Le righe su un errore o un problema sono in ambra.",
                     "Nas Definições, em DIAGNÓSTICOS. Abre as últimas 200 linhas, as mais recentes em baixo. Segue as "
                     + "linhas novas enquanto estiver no fundo. As linhas sobre uma falha ou um erro ficam a âmbar."},
+            {"On the Log screen. Uploads the whole log to the developer after you confirm, even with Share diagnostics off, "
+                    + "and shows a code to quote when you report the problem. Needs internet.",
+                    "A la pantalla Registre. Puja tot el registre al desenvolupador quan ho confirmes, encara que "
+                    + "Comparteix diagnòstics estigui desactivat, i mostra un codi per citar quan informis del "
+                    + "problema. Cal internet.",
+                    "En la pantalla Registro. Sube todo el registro al desarrollador cuando lo confirmas, aunque "
+                    + "Compartir diagnósticos esté desactivado, y muestra un código para citar cuando informes del "
+                    + "problema. Necesita internet.",
+                    "Sur l'écran Journal. Envoie tout le journal au développeur après votre confirmation, même avec "
+                    + "Partager les diagnostics désactivé, et affiche un code à citer en signalant le problème. "
+                    + "Nécessite internet.",
+                    "Auf dem Protokoll-Bildschirm. Lädt nach Ihrer Bestätigung das ganze Protokoll zum Entwickler "
+                    + "hoch, auch wenn Diagnose teilen aus ist, und zeigt einen Code, den Sie beim Melden des Problems "
+                    + "angeben. Braucht Internet.",
+                    "Nella schermata Registro. Carica tutto il registro allo sviluppatore dopo la tua conferma, anche "
+                    + "con Condividi diagnostica disattivato, e mostra un codice da citare quando segnali il problema. "
+                    + "Serve internet.",
+                    "No ecrã Registo. Envia todo o registo ao programador depois de confirmar, mesmo com Partilhar "
+                    + "diagnósticos desligado, e mostra um código para indicar ao reportar o problema. Precisa de "
+                    + "internet."},
             {"On the Log screen. Sends the whole log as a .txt file to an app you pick, for example Bluetooth or Quick "
                     + "Share to your phone. Nothing leaves the head unit without this tap or the next one.",
                     "A la pantalla Registre. Envia tot el registre com a fitxer .txt a l'aplicació que triïs, per "

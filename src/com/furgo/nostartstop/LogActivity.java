@@ -56,6 +56,8 @@ public class LogActivity extends Activity {
     private long readLength = -1, readModified = -1;   // the file as last read
     private ShareLine share;         // null when the build has no PostHog key
     private boolean sharing;
+    private boolean uploading;
+    private boolean builtNarrow, resumed;
     private boolean saving;
 
     private final Runnable reread = new Runnable() {
@@ -81,9 +83,28 @@ public class LogActivity extends Activity {
         setContentView(build());
     }
 
+    /** Split screen opens and closes without a restart: rebuild when the window crosses the narrow width. */
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        if ((c.screenWidthDp < 900) == builtNarrow) return;
+        if (resumed) stopWatching();
+        // The new view is empty: read and draw the file again.
+        shown = null;
+        readLength = -1;
+        readModified = -1;
+        setContentView(build());
+        if (resumed) startWatching();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
+        startWatching();
+    }
+
+    private void startWatching() {
         if (share != null) {
             Telemetry.onChange = shareChanged;
             Telemetry.refresh(this);
@@ -94,16 +115,21 @@ public class LogActivity extends Activity {
 
     @Override
     protected void onPause() {
+        resumed = false;
+        stopWatching();
+        super.onPause();
+    }
+
+    private void stopWatching() {
         handler.removeCallbacks(reread);
         if (share != null) {
             if (Telemetry.onChange == shareChanged) Telemetry.onChange = null;
             share.pause();
         }
-        super.onPause();
     }
 
     private View build() {
-        // One padding for both widths: the screen has a single column, so split screen needs no rebuild.
+        // One padding for both widths.
         int side = dp(24);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -112,28 +138,48 @@ public class LogActivity extends Activity {
         root.setPadding(side, 0, side, dp(12));
 
         LinearLayout header = new LinearLayout(this);
+        boolean narrow = getResources().getConfiguration().screenWidthDp < 900;
+        builtNarrow = narrow;
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setMinimumHeight(dp(64));
         TextView title = Ui.text(this, Tr.t("LOG"), 20, TEXT, Ui.medium());
         title.setLetterSpacing(0.12f);
-        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        boolean narrow = getResources().getConfiguration().screenWidthDp < 900;
+        // Narrow, the buttons get their own row under the title, sharing its width.
+        LinearLayout actions = header;
+        if (narrow) {
+            header.setOrientation(LinearLayout.VERTICAL);
+            header.setGravity(Gravity.START);
+            header.addView(title, new LinearLayout.LayoutParams(-2, -2));
+            actions = new LinearLayout(this);
+            actions.setPadding(0, dp(8), 0, 0);
+            header.addView(actions, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
         // Nothing leaves the head unit without one of these taps.
-        headerButton(header, Tr.t("Share"), narrow, new View.OnClickListener() {
+        headerButton(actions, Tr.t("Share"), narrow, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 confirmCarData(false);
             }
         });
         if (Build.VERSION.SDK_INT >= 29) {
-            headerButton(header, narrow ? Tr.t("Save") : Tr.t("Save to Download"), narrow, new View.OnClickListener() {
+            headerButton(actions, narrow ? Tr.t("Save") : Tr.t("Save to Download"), narrow, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     confirmCarData(true);
                 }
             });
         }
-        headerButton(header, Tr.t("Close"), narrow, new View.OnClickListener() {
+        if (Telemetry.configured()) {
+            headerButton(actions, narrow ? Tr.t("Send") : Tr.t("Send to developer"), narrow, new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    confirmUpload();
+                }
+            });
+        }
+        headerButton(actions, Tr.t("Close"), narrow, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
@@ -175,12 +221,14 @@ public class LogActivity extends Activity {
         b.setPadding(dp(narrow ? 14 : 24), 0, dp(narrow ? 14 : 24), dp(Ui.shadowDp()));
         b.setBackgroundDrawable(Ui.neutral(this));
         b.setOnClickListener(onClick);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(48 + Ui.shadowDp()));
-        lp.leftMargin = dp(8);
+        LinearLayout.LayoutParams lp = narrow ? new LinearLayout.LayoutParams(0, dp(48 + Ui.shadowDp()), 1f)
+                : new LinearLayout.LayoutParams(-2, dp(48 + Ui.shadowDp()));
+        if (!narrow || header.getChildCount() > 0) lp.leftMargin = dp(8);
+        b.setSingleLine(true);
+        b.setEllipsize(android.text.TextUtils.TruncateAt.END);
         header.addView(b, lp);
     }
 
-    /** Hands the newest lines to an app the user picks, as plain text. */
     /**
      * Raw car data (Record car data) may hold the VIN: the log then leaves the app only after a warning. A saved file
      * sits in Download, where other apps on the head unit can read it.
@@ -210,6 +258,55 @@ public class LogActivity extends Activity {
                 .show();
         // An overlay from another app must not be able to answer it.
         dialog.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
+    }
+
+    /** Says what goes before the whole log leaves for the developer; asked on every tap. */
+    private void confirmUpload() {
+        if (uploading) return;
+        boolean carData = Prefs.captureFrames(this) || holdsCarData(LogFile.file(this))
+                || holdsCarData(new java.io.File(LogFile.file(this).getPath() + ".1"));
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+                .setTitle(Tr.t("Send the whole log to the developer?"))
+                .setMessage(Tr.t("It goes to the developer's PostHog project with the app version, the Android version "
+                        + "and the head unit model. You get a code to quote when you report the problem.")
+                        + (carData ? " " + Tr.t("It was recorded with Record car data and may include vehicle details "
+                        + "such as the VIN.") : ""))
+                .setPositiveButton(Tr.t("Send"), new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        upload();
+                    }
+                })
+                .setNegativeButton(Tr.t("Cancel"), null)
+                .show();
+        dialog.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
+    }
+
+    private void upload() {
+        uploading = true;
+        Toast.makeText(this, Tr.t("Sending the log…"), Toast.LENGTH_SHORT).show();
+        File current = LogFile.file(this);
+        java.util.List<File> files = java.util.Arrays.asList(new File(current.getPath() + ".1"), current);
+        Telemetry.uploadLog(this, files, new Telemetry.UploadResult() {
+            @Override
+            public void done(String code) {
+                uploading = false;
+                LogFile.append(LogActivity.this, code != null ? "log sent to the developer, code " + code
+                        : "log upload failed");
+                if (isFinishing()) return;
+                if (code == null) {
+                    Toast.makeText(getApplicationContext(), Tr.t("Could not send the log. Check the internet "
+                            + "connection and try again."), Toast.LENGTH_LONG).show();
+                    return;
+                }
+                android.app.AlertDialog shown = new android.app.AlertDialog.Builder(LogActivity.this)
+                        .setTitle(Tr.t("Log sent"))
+                        .setMessage(Tr.t("Quote this code when you report the problem: {0}", code))
+                        .setPositiveButton(Tr.t("OK"), null)
+                        .show();
+                shown.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
+            }
+        });
     }
 
     private static boolean holdsCarData(java.io.File f) {

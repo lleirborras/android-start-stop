@@ -240,6 +240,83 @@ final class Telemetry {
         return event;
     }
 
+    /** Called on the main thread with the code to quote, or null when the upload failed. */
+    interface UploadResult {
+        void done(String code);
+    }
+
+    private static final int UPLOAD_PART_CHARS = 200 * 1024;
+    private static final String CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    /**
+     * Sends the given log files, in order, as "log_upload" events in parts of at most 200 KB, all tagged with one short
+     * code the user can quote. Only on the user's tap, with or without Share diagnostics.
+     */
+    static void uploadLog(Context context, final List<File> files, final UploadResult result) {
+        final Context app = context.getApplicationContext();
+        WORKER.execute(new Runnable() {
+            @Override
+            public void run() {
+                String code = null;
+                try {
+                    StringBuilder text = new StringBuilder();
+                    synchronized (LogFile.class) {
+                        for (File f : files) {
+                            if (f.exists()) text.append(new String(readAll(f), "UTF-8"));
+                        }
+                    }
+                    java.security.SecureRandom random = new java.security.SecureRandom();
+                    StringBuilder c = new StringBuilder();
+                    for (int i = 0; i < 6; i++) c.append(CODE_CHARS.charAt(random.nextInt(CODE_CHARS.length())));
+                    int parts = Math.max(1, (text.length() + UPLOAD_PART_CHARS - 1) / UPLOAD_PART_CHARS);
+                    List<String> events = new java.util.ArrayList<String>();
+                    String now = store(app).timestamp(System.currentTimeMillis());
+                    for (int i = 0; i < parts; i++) {
+                        JSONObject properties = new JSONObject();
+                        properties.put("code", c.toString());
+                        properties.put("part", i + 1);
+                        properties.put("parts", parts);
+                        properties.put("text", text.substring(i * UPLOAD_PART_CHARS,
+                                Math.min(text.length(), (i + 1) * UPLOAD_PART_CHARS)));
+                        properties.put("app_version", MainActivity.versionName(app));
+                        properties.put("android_sdk", Build.VERSION.SDK_INT);
+                        properties.put("model", Build.MODEL);
+                        properties.put("$process_person_profile", false);
+                        JSONObject event = new JSONObject();
+                        event.put("event", "log_upload");
+                        event.put("uuid", UUID.randomUUID().toString());
+                        event.put("distinct_id", "upload-" + c);
+                        event.put("timestamp", now);
+                        event.put("properties", properties);
+                        events.add(event.toString());
+                    }
+                    if (post(events) == TelemetryStore.Outcome.SENT) code = c.toString();
+                } catch (Exception e) {
+                    Log.w(TAG, "upload: " + e);
+                }
+                final String shown = code;
+                MAIN.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        result.done(shown);
+                    }
+                });
+            }
+        });
+    }
+
+    private static byte[] readAll(File f) throws IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        java.io.FileInputStream in = new java.io.FileInputStream(f);
+        try {
+            byte[] buf = new byte[8192];
+            for (int n = in.read(buf); n > 0; n = in.read(buf)) out.write(buf, 0, n);
+        } finally {
+            in.close();
+        }
+        return out.toByteArray();
+    }
+
     private static TelemetryStore.Outcome post(List<String> events) {
         JSONArray batch = new JSONArray();
         int bad = 0;
