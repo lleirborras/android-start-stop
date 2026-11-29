@@ -46,8 +46,6 @@ public class LogActivity extends Activity {
     private static final int WARN = Ui.WARN;
     private static final int MAX_LINES = 200;
     private static final long REREAD_MS = 2000;
-    private static final int SHARE_LINES = 2000;
-    private static final int SHARE_MAX_CHARS = 400 * 1024;   // well under the binder limit of an intent
     private static final String TIME_COLUMN = "00:00:00  ";   // the time and the two spaces before each message
 
     private final Handler handler = new Handler();
@@ -57,6 +55,7 @@ public class LogActivity extends Activity {
     private String shown;            // the lines last drawn, so an unchanged file leaves the view alone
     private long readLength = -1, readModified = -1;   // the file as last read
     private ShareLine share;         // null when the build has no PostHog key
+    private boolean sharing;
     private boolean saving;
 
     private final Runnable reread = new Runnable() {
@@ -229,17 +228,66 @@ public class LogActivity extends Activity {
         }
     }
 
+    /**
+     * The whole log, the rotated part first, as a .txt file: head units rarely have a mail or chat app for text, but
+     * Bluetooth and Quick Share send files to a phone.
+     */
     private void shareLog() {
-        StringBuilder sb = new StringBuilder();
-        for (String line : LogFile.tail(this, SHARE_LINES)) sb.append(line).append('\n');
-        if (sb.length() > SHARE_MAX_CHARS) {
-            int cut = sb.indexOf("\n", sb.length() - SHARE_MAX_CHARS);
-            sb.delete(0, cut < 0 ? sb.length() - SHARE_MAX_CHARS : cut + 1);
-        }
+        if (sharing) return;
+        sharing = true;
+        final String name = "nostartstop-" + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date()) + ".txt";
+        final File current = LogFile.file(this);
+        final File older = new File(current.getPath() + ".1");
+        final File dir = LogShareProvider.dir(this);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String failure = null;
+                try {
+                    if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("no share folder");
+                    File[] old = dir.listFiles();
+                    if (old != null) for (File f : old) f.delete();
+                    OutputStream out = new java.io.FileOutputStream(new File(dir, name));
+                    try {
+                        synchronized (LogFile.class) {
+                            if (older.exists()) copy(older, out);
+                            if (current.exists()) copy(current, out);
+                        }
+                    } finally {
+                        out.close();
+                    }
+                } catch (IOException e) {
+                    failure = e.getMessage() != null ? e.getMessage() : e.toString();
+                }
+                final String shownFailure = failure;
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        sharing = false;
+                        if (isFinishing()) return;
+                        if (shownFailure != null) {
+                            Toast.makeText(getApplicationContext(), Tr.t("Could not share the log: {0}", shownFailure),
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        sendFile(name);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void sendFile(String name) {
+        Uri uri = LogShareProvider.uri(name);
+        String title = "No Start-Stop log " + Version.label(MainActivity.versionName(this));
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_SUBJECT, "No Start-Stop log " + Version.label(MainActivity.versionName(this)));
-        send.putExtra(Intent.EXTRA_TEXT, sb.toString());
+        send.putExtra(Intent.EXTRA_STREAM, uri);
+        send.putExtra(Intent.EXTRA_SUBJECT, title);
+        send.putExtra(Intent.EXTRA_TITLE, name);
+        // The grant goes with the clip to whichever app the chooser starts, and to no other.
+        send.setClipData(android.content.ClipData.newUri(getContentResolver(), name, uri));
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             startActivity(Intent.createChooser(send, Tr.t("Share the log")));
         } catch (ActivityNotFoundException e) {
