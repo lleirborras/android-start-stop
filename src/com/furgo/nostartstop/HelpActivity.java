@@ -262,11 +262,6 @@ public class HelpActivity extends Activity {
                 + "follows new lines while you are at the bottom. Lines about a failure or an error are amber."));
         item(card, Tr.t("Share"), Tr.t("On the Log screen. Sends the whole log as a .txt file to an app you pick, for example "
                 + "Bluetooth or Quick Share to your phone. Nothing leaves the head unit without this tap or the next one."));
-        if (Telemetry.configured()) {
-            item(card, Tr.t("Send to developer"), Tr.t("On the Log screen. Uploads the whole log to the developer "
-                    + "after you confirm, even with Share diagnostics off, and shows a code to quote when you report the "
-                    + "problem. Needs internet."));
-        }
         item(card, Tr.t("Save to Download"), Tr.t("On the Log screen, Android 10 and later. Writes the whole log to "
                 + "Download/nostartstop-<date>-<time>.log on the head unit's storage. Lines about a failure have an "
                 + "amber bar beside them."));

@@ -56,7 +56,6 @@ public class LogActivity extends Activity {
     private long readLength = -1, readModified = -1;   // the file as last read
     private ShareLine share;         // null when the build has no PostHog key
     private boolean sharing;
-    private boolean uploading;
     private boolean builtNarrow, resumed;
     private boolean saving;
 
@@ -171,14 +170,6 @@ public class LogActivity extends Activity {
                 }
             });
         }
-        if (Telemetry.configured()) {
-            headerButton(actions, narrow ? Tr.t("Send") : Tr.t("Send to developer"), narrow, new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    confirmUpload();
-                }
-            });
-        }
         headerButton(actions, Tr.t("Close"), narrow, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -258,55 +249,6 @@ public class LogActivity extends Activity {
                 .show();
         // An overlay from another app must not be able to answer it.
         dialog.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
-    }
-
-    /** Says what goes before the whole log leaves for the developer; asked on every tap. */
-    private void confirmUpload() {
-        if (uploading) return;
-        boolean carData = Prefs.captureFrames(this) || holdsCarData(LogFile.file(this))
-                || holdsCarData(new java.io.File(LogFile.file(this).getPath() + ".1"));
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
-                .setTitle(Tr.t("Send the whole log to the developer?"))
-                .setMessage(Tr.t("It goes to the developer's PostHog project with the app version, the Android version "
-                        + "and the head unit model. You get a code to quote when you report the problem.")
-                        + (carData ? " " + Tr.t("It was recorded with Record car data and may include vehicle details "
-                        + "such as the VIN.") : ""))
-                .setPositiveButton(Tr.t("Send"), new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface d, int which) {
-                        upload();
-                    }
-                })
-                .setNegativeButton(Tr.t("Cancel"), null)
-                .show();
-        dialog.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
-    }
-
-    private void upload() {
-        uploading = true;
-        Toast.makeText(this, Tr.t("Sending the log…"), Toast.LENGTH_SHORT).show();
-        File current = LogFile.file(this);
-        java.util.List<File> files = java.util.Arrays.asList(new File(current.getPath() + ".1"), current);
-        Telemetry.uploadLog(this, files, new Telemetry.UploadResult() {
-            @Override
-            public void done(String code) {
-                uploading = false;
-                LogFile.append(LogActivity.this, code != null ? "log sent to the developer, code " + code
-                        : "log upload failed");
-                if (isFinishing()) return;
-                if (code == null) {
-                    Toast.makeText(getApplicationContext(), Tr.t("Could not send the log. Check the internet "
-                            + "connection and try again."), Toast.LENGTH_LONG).show();
-                    return;
-                }
-                android.app.AlertDialog shown = new android.app.AlertDialog.Builder(LogActivity.this)
-                        .setTitle(Tr.t("Log sent"))
-                        .setMessage(Tr.t("Quote this code when you report the problem: {0}", code))
-                        .setPositiveButton(Tr.t("OK"), null)
-                        .show();
-                shown.getWindow().getDecorView().setFilterTouchesWhenObscured(true);
-            }
-        });
     }
 
     private static boolean holdsCarData(java.io.File f) {
