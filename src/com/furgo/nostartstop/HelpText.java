@@ -738,20 +738,25 @@ final class HelpText {
                     + "le nuove righe finché sei in fondo. Le righe su un errore o un problema sono in ambra.",
                     "Nas Definições, em DIAGNÓSTICOS. Abre as últimas 200 linhas, as mais recentes em baixo. Segue as "
                     + "linhas novas enquanto estiver no fundo. As linhas sobre uma falha ou um erro ficam a âmbar."},
-            {"On the Log screen. Sends the newest 2000 lines as text to an app you pick. Nothing leaves the head unit "
-                    + "without this tap or the next one.",
-                    "A la pantalla Registre. Envia les 2000 línies més noves com a text a l'aplicació que triïs. Res "
-                    + "no surt de la ràdio sense aquest toc o el següent.",
-                    "En la pantalla Registro. Envía las 2000 líneas más nuevas como texto a la aplicación que elijas. "
-                    + "Nada sale de la radio sin este toque o el siguiente.",
-                    "Sur l'écran Journal. Envoie les 2000 lignes les plus récentes sous forme de texte à "
-                    + "l'application de votre choix. Rien ne quitte l'autoradio sans ce toucher ou le suivant.",
-                    "Auf dem Protokoll-Bildschirm. Sendet die neuesten 2000 Zeilen als Text an eine App Ihrer Wahl. "
-                    + "Ohne dieses Tippen oder das nächste verlässt nichts das Radio.",
-                    "Nella schermata Registro. Invia le 2000 righe più recenti come testo a un'app che scegli. Nulla "
-                    + "lascia l'autoradio senza questo tocco o il prossimo.",
-                    "No ecrã Registo. Envia as 2000 linhas mais recentes como texto para uma app à sua escolha. Nada "
-                    + "sai do rádio sem este toque ou o seguinte."},
+            {"On the Log screen. Sends the whole log as a .txt file to an app you pick, for example Bluetooth or Quick "
+                    + "Share to your phone. Nothing leaves the head unit without this tap or the next one.",
+                    "A la pantalla Registre. Envia tot el registre com a fitxer .txt a l'aplicació que triïs, per "
+                    + "exemple Bluetooth o Quick Share al teu mòbil. Res no surt de la ràdio sense aquest toc o el "
+                    + "següent.",
+                    "En la pantalla Registro. Envía todo el registro como archivo .txt a la aplicación que elijas, por "
+                    + "ejemplo Bluetooth o Quick Share a tu móvil. Nada sale de la radio sin este toque o el siguiente.",
+                    "Sur l'écran Journal. Envoie tout le journal sous forme de fichier .txt à l'application de votre "
+                    + "choix, par exemple Bluetooth ou Quick Share vers votre téléphone. Rien ne quitte l'autoradio "
+                    + "sans ce toucher ou le suivant.",
+                    "Auf dem Protokoll-Bildschirm. Sendet das ganze Protokoll als .txt-Datei an eine App Ihrer Wahl, "
+                    + "zum Beispiel per Bluetooth oder Quick Share an Ihr Handy. Ohne dieses Tippen oder das nächste "
+                    + "verlässt nichts das Radio.",
+                    "Nella schermata Registro. Invia tutto il registro come file .txt a un'app che scegli, per esempio "
+                    + "Bluetooth o Quick Share al tuo telefono. Nulla lascia l'autoradio senza questo tocco o il "
+                    + "prossimo.",
+                    "No ecrã Registo. Envia todo o registo como ficheiro .txt para uma app à sua escolha, por exemplo "
+                    + "Bluetooth ou Quick Share para o seu telemóvel. Nada sai do autorrádio sem este toque ou o "
+                    + "seguinte."},
             {"On the Log screen, Android 10 and later. Writes the whole log to Download/nostartstop-<date>-<time>.log "
                     + "on the head unit's storage. Lines about a failure have an amber bar beside them.",
                     "A la pantalla Registre, Android 10 i posteriors. Escriu tot el registre a "

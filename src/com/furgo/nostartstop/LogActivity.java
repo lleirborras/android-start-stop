@@ -46,8 +46,6 @@ public class LogActivity extends Activity {
     private static final int WARN = Ui.WARN;
     private static final int MAX_LINES = 200;
     private static final long REREAD_MS = 2000;
-    private static final int SHARE_LINES = 2000;
-    private static final int SHARE_MAX_CHARS = 400 * 1024;   // well under the binder limit of an intent
     private static final String TIME_COLUMN = "00:00:00  ";   // the time and the two spaces before each message
 
     private final Handler handler = new Handler();
@@ -57,6 +55,8 @@ public class LogActivity extends Activity {
     private String shown;            // the lines last drawn, so an unchanged file leaves the view alone
     private long readLength = -1, readModified = -1;   // the file as last read
     private ShareLine share;         // null when the build has no PostHog key
+    private boolean sharing;
+    private boolean builtNarrow, resumed;
     private boolean saving;
 
     private final Runnable reread = new Runnable() {
@@ -82,9 +82,28 @@ public class LogActivity extends Activity {
         setContentView(build());
     }
 
+    /** Split screen opens and closes without a restart: rebuild when the window crosses the narrow width. */
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        if ((c.screenWidthDp < 900) == builtNarrow) return;
+        if (resumed) stopWatching();
+        // The new view is empty: read and draw the file again.
+        shown = null;
+        readLength = -1;
+        readModified = -1;
+        setContentView(build());
+        if (resumed) startWatching();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
+        startWatching();
+    }
+
+    private void startWatching() {
         if (share != null) {
             Telemetry.onChange = shareChanged;
             Telemetry.refresh(this);
@@ -95,16 +114,21 @@ public class LogActivity extends Activity {
 
     @Override
     protected void onPause() {
+        resumed = false;
+        stopWatching();
+        super.onPause();
+    }
+
+    private void stopWatching() {
         handler.removeCallbacks(reread);
         if (share != null) {
             if (Telemetry.onChange == shareChanged) Telemetry.onChange = null;
             share.pause();
         }
-        super.onPause();
     }
 
     private View build() {
-        // One padding for both widths: the screen has a single column, so split screen needs no rebuild.
+        // One padding for both widths.
         int side = dp(24);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -113,28 +137,40 @@ public class LogActivity extends Activity {
         root.setPadding(side, 0, side, dp(12));
 
         LinearLayout header = new LinearLayout(this);
+        boolean narrow = getResources().getConfiguration().screenWidthDp < 900;
+        builtNarrow = narrow;
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setMinimumHeight(dp(64));
         TextView title = Ui.text(this, Tr.t("LOG"), 20, TEXT, Ui.medium());
         title.setLetterSpacing(0.12f);
-        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        boolean narrow = getResources().getConfiguration().screenWidthDp < 900;
+        // Narrow, the buttons get their own row under the title, sharing its width.
+        LinearLayout actions = header;
+        if (narrow) {
+            header.setOrientation(LinearLayout.VERTICAL);
+            header.setGravity(Gravity.START);
+            header.addView(title, new LinearLayout.LayoutParams(-2, -2));
+            actions = new LinearLayout(this);
+            actions.setPadding(0, dp(8), 0, 0);
+            header.addView(actions, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
         // Nothing leaves the head unit without one of these taps.
-        headerButton(header, Tr.t("Share"), narrow, new View.OnClickListener() {
+        headerButton(actions, Tr.t("Share"), narrow, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 confirmCarData(false);
             }
         });
         if (Build.VERSION.SDK_INT >= 29) {
-            headerButton(header, narrow ? Tr.t("Save") : Tr.t("Save to Download"), narrow, new View.OnClickListener() {
+            headerButton(actions, narrow ? Tr.t("Save") : Tr.t("Save to Download"), narrow, new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     confirmCarData(true);
                 }
             });
         }
-        headerButton(header, Tr.t("Close"), narrow, new View.OnClickListener() {
+        headerButton(actions, Tr.t("Close"), narrow, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 finish();
@@ -176,12 +212,14 @@ public class LogActivity extends Activity {
         b.setPadding(dp(narrow ? 14 : 24), 0, dp(narrow ? 14 : 24), dp(Ui.shadowDp()));
         b.setBackgroundDrawable(Ui.neutral(this));
         b.setOnClickListener(onClick);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(48 + Ui.shadowDp()));
-        lp.leftMargin = dp(8);
+        LinearLayout.LayoutParams lp = narrow ? new LinearLayout.LayoutParams(0, dp(48 + Ui.shadowDp()), 1f)
+                : new LinearLayout.LayoutParams(-2, dp(48 + Ui.shadowDp()));
+        if (!narrow || header.getChildCount() > 0) lp.leftMargin = dp(8);
+        b.setSingleLine(true);
+        b.setEllipsize(android.text.TextUtils.TruncateAt.END);
         header.addView(b, lp);
     }
 
-    /** Hands the newest lines to an app the user picks, as plain text. */
     /**
      * Raw car data (Record car data) may hold the VIN: the log then leaves the app only after a warning. A saved file
      * sits in Download, where other apps on the head unit can read it.
@@ -229,17 +267,66 @@ public class LogActivity extends Activity {
         }
     }
 
+    /**
+     * The whole log, the rotated part first, as a .txt file: head units rarely have a mail or chat app for text, but
+     * Bluetooth and Quick Share send files to a phone.
+     */
     private void shareLog() {
-        StringBuilder sb = new StringBuilder();
-        for (String line : LogFile.tail(this, SHARE_LINES)) sb.append(line).append('\n');
-        if (sb.length() > SHARE_MAX_CHARS) {
-            int cut = sb.indexOf("\n", sb.length() - SHARE_MAX_CHARS);
-            sb.delete(0, cut < 0 ? sb.length() - SHARE_MAX_CHARS : cut + 1);
-        }
+        if (sharing) return;
+        sharing = true;
+        final String name = "nostartstop-" + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date()) + ".txt";
+        final File current = LogFile.file(this);
+        final File older = new File(current.getPath() + ".1");
+        final File dir = LogShareProvider.dir(this);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String failure = null;
+                try {
+                    if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("no share folder");
+                    File[] old = dir.listFiles();
+                    if (old != null) for (File f : old) f.delete();
+                    OutputStream out = new java.io.FileOutputStream(new File(dir, name));
+                    try {
+                        synchronized (LogFile.class) {
+                            if (older.exists()) copy(older, out);
+                            if (current.exists()) copy(current, out);
+                        }
+                    } finally {
+                        out.close();
+                    }
+                } catch (IOException e) {
+                    failure = e.getMessage() != null ? e.getMessage() : e.toString();
+                }
+                final String shownFailure = failure;
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        sharing = false;
+                        if (isFinishing()) return;
+                        if (shownFailure != null) {
+                            Toast.makeText(getApplicationContext(), Tr.t("Could not share the log: {0}", shownFailure),
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        sendFile(name);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void sendFile(String name) {
+        Uri uri = LogShareProvider.uri(name);
+        String title = "No Start-Stop log " + Version.label(MainActivity.versionName(this));
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_SUBJECT, "No Start-Stop log " + Version.label(MainActivity.versionName(this)));
-        send.putExtra(Intent.EXTRA_TEXT, sb.toString());
+        send.putExtra(Intent.EXTRA_STREAM, uri);
+        send.putExtra(Intent.EXTRA_SUBJECT, title);
+        send.putExtra(Intent.EXTRA_TITLE, name);
+        // The grant goes with the clip to whichever app the chooser starts, and to no other.
+        send.setClipData(android.content.ClipData.newUri(getContentResolver(), name, uri));
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             startActivity(Intent.createChooser(send, Tr.t("Share the log")));
         } catch (ActivityNotFoundException e) {

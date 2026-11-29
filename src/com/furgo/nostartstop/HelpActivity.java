@@ -260,8 +260,8 @@ public class HelpActivity extends Activity {
                 + "state, boot, screen, shutdown and network events, and errors."));
         item(card, Tr.t("Show log"), Tr.t("In Settings, under DIAGNOSTICS. Opens the last 200 lines, the newest at the bottom. It "
                 + "follows new lines while you are at the bottom. Lines about a failure or an error are amber."));
-        item(card, Tr.t("Share"), Tr.t("On the Log screen. Sends the newest 2000 lines as text to an app you pick. Nothing "
-                + "leaves the head unit without this tap or the next one."));
+        item(card, Tr.t("Share"), Tr.t("On the Log screen. Sends the whole log as a .txt file to an app you pick, for example "
+                + "Bluetooth or Quick Share to your phone. Nothing leaves the head unit without this tap or the next one."));
         item(card, Tr.t("Save to Download"), Tr.t("On the Log screen, Android 10 and later. Writes the whole log to "
                 + "Download/nostartstop-<date>-<time>.log on the head unit's storage. Lines about a failure have an "
                 + "amber bar beside them."));
