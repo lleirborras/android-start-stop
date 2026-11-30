@@ -11,11 +11,12 @@ public class CarProfileTest {
         check("van tested", CarProfile.of("961_0000_260130").tested, true);
         check("van toggles", CarProfile.of("961_0000_260130").kind, CarProfile.TOGGLE);
         check("system app trusted", CarProfile.vendorTrusted(true, false, null), true);
-        check("van car app trusted", CarProfile.vendorTrusted(false, true, "aa6f9fb3070512ac"), true);
-        check("older vendor cert trusted", CarProfile.vendorTrusted(false, true, "5304915c4bb7baca"), true);
+        check("van car app trusted", CarProfile.vendorTrusted(false, true, "aa6f9fb3070512ac962425797cd65aa585cf6202937ee3ceefb14b5802eabdf3"), true);
+        check("older vendor cert trusted", CarProfile.vendorTrusted(false, true, "5304915c4bb7baca28776231993996fde1baffcbbe6500fb0fc7f2d3a2888cb7"), true);
         check("other cert on Topway", CarProfile.vendorTrusted(false, true, "0123456789abcdef"), false);
+        check("prefix alone not trusted", CarProfile.vendorTrusted(false, true, "aa6f9fb3070512ac"), false);
         check("unreadable cert", CarProfile.vendorTrusted(false, true, null), false);
-        check("van cert off Topway", CarProfile.vendorTrusted(false, false, "aa6f9fb3070512ac"), false);
+        check("van cert off Topway", CarProfile.vendorTrusted(false, false, "aa6f9fb3070512ac962425797cd65aa585cf6202937ee3ceefb14b5802eabdf3"), false);
         check("van line", CarProfile.describe("961_0000_260130"),
                 "car app 961_0000_260130, profile 961 (Raise, PSA and Opel, tested)");
 

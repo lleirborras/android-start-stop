@@ -8,17 +8,19 @@ package com.furgo.nostartstop;
  */
 final class CarProfile {
     static final String VENDOR_PACKAGE = "com.tw.car";
-    /** SHA-256 prefixes of the certificates that sign Topway's own com.tw.car builds (older, then current). */
-    private static final String[] VENDOR_CERTS = {"5304915c4bb7baca", "aa6f9fb3070512ac"};
+    /** SHA-256 of the certificates that sign all 444 of Topway's com.tw.car builds read (older, then current). */
+    private static final String[] VENDOR_CERTS = {
+            "5304915c4bb7baca28776231993996fde1baffcbbe6500fb0fc7f2d3a2888cb7",
+            "aa6f9fb3070512ac962425797cd65aa585cf6202937ee3ceefb14b5802eabdf3"};
 
     /**
      * Whether the vendor app may name the profile: a system app always; on a Topway unit a normal app only when signed
      * with a known certificate, since an app the user installed could take the package name there.
      */
-    static boolean vendorTrusted(boolean system, boolean topway, String certPrefix) {
+    static boolean vendorTrusted(boolean system, boolean topway, String certSha256) {
         if (system) return true;
-        if (!topway || certPrefix == null) return false;
-        for (String c : VENDOR_CERTS) if (c.equals(certPrefix)) return true;
+        if (!topway || certSha256 == null) return false;
+        for (String c : VENDOR_CERTS) if (c.equals(certSha256)) return true;
         return false;
     }
 

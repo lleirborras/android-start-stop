@@ -63,7 +63,7 @@ final class DeviceWatch {
         if (!present(c, CarProfile.VENDOR_PACKAGE)) return null;
         // Topway units ship com.tw.car as a normal app; TWUtil is in the framework there, no app can add it.
         boolean system = installed(c, CarProfile.VENDOR_PACKAGE);
-        if (!CarProfile.vendorTrusted(system, !system && topway(), system ? null : certPrefix(c, CarProfile.VENDOR_PACKAGE))) {
+        if (!CarProfile.vendorTrusted(system, !system && topway(), system ? null : certSha256(c, CarProfile.VENDOR_PACKAGE))) {
             return null;
         }
         try {
@@ -102,21 +102,26 @@ final class DeviceWatch {
     static String vendorCarKind(Context c) {
         if (!present(c, CarProfile.VENDOR_PACKAGE)) return "absent";
         return (installed(c, CarProfile.VENDOR_PACKAGE) ? "system" : "not a system app") + ", cert "
-                + certPrefix(c, CarProfile.VENDOR_PACKAGE);
+                + certPrefix(certSha256(c, CarProfile.VENDOR_PACKAGE));
     }
 
-    /** The first 8 bytes of the SHA-256 of the package's first signing certificate, in hex, or "?". */
+    /** The first 8 bytes, for the log. */
+    private static String certPrefix(String sha256) {
+        return sha256 == null ? "?" : sha256.substring(0, 16);
+    }
+
+    /** The SHA-256 of the package's first signing certificate, in lowercase hex, or null. */
     @SuppressWarnings("deprecation")
-    private static String certPrefix(Context c, String pkg) {
+    private static String certSha256(Context c, String pkg) {
         try {
             android.content.pm.Signature[] sigs = c.getPackageManager()
                     .getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNATURES).signatures;
             byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(sigs[0].toByteArray());
             StringBuilder b = new StringBuilder();
-            for (int i = 0; i < 8; i++) b.append(String.format("%02x", d[i] & 0xff));
+            for (byte x : d) b.append(String.format("%02x", x & 0xff));
             return b.toString();
         } catch (Throwable e) {
-            return "?";
+            return null;
         }
     }
 
