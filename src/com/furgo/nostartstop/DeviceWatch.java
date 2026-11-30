@@ -56,20 +56,23 @@ final class DeviceWatch {
     }
 
     /**
-     * Version name of the vendor app com.tw.car, which names the CAN box profile, or null when it is absent, or when
-     * it is neither a system app nor on a Topway unit.
+     * Version name of the vendor app com.tw.car, which names the CAN box profile, or null when it is absent or not
+     * trusted, see {@link CarProfile#vendorTrusted}.
      */
+    @SuppressWarnings("deprecation")
     static String vendorCarVersion(Context c) {
-        // Topway units ship com.tw.car as a normal app, so on one (TWUtil is in the framework, no app can add it) any
-        // copy counts. Elsewhere a user-installed app could take the package name and pick the profile.
-        if (!installed(c, CarProfile.VENDOR_PACKAGE) && !(topway() && present(c, CarProfile.VENDOR_PACKAGE))) {
-            return null;
-        }
+        // One snapshot, so the version read is from the package whose certificate was checked.
+        android.content.pm.PackageInfo pi;
         try {
-            return c.getPackageManager().getPackageInfo(CarProfile.VENDOR_PACKAGE, 0).versionName;
+            pi = c.getPackageManager().getPackageInfo(CarProfile.VENDOR_PACKAGE,
+                    android.content.pm.PackageManager.GET_SIGNATURES);
         } catch (Throwable e) {
             return null;
         }
+        boolean system = isSystem(pi.applicationInfo);
+        // Topway units ship com.tw.car as a normal app; TWUtil is in the framework there, no app can add it.
+        if (!CarProfile.vendorTrusted(system, !system && topway(), system ? null : sha256(pi.signatures))) return null;
+        return pi.versionName;
     }
 
     /** The head unit's platform and car app, read now. */
@@ -101,37 +104,57 @@ final class DeviceWatch {
     static String vendorCarKind(Context c) {
         if (!present(c, CarProfile.VENDOR_PACKAGE)) return "absent";
         return (installed(c, CarProfile.VENDOR_PACKAGE) ? "system" : "not a system app") + ", cert "
-                + certPrefix(c, CarProfile.VENDOR_PACKAGE);
+                + certPrefix(certSha256(c, CarProfile.VENDOR_PACKAGE));
     }
 
-    /** The first 8 bytes of the SHA-256 of the package's first signing certificate, in hex, or "?". */
+    /** The first 8 bytes, for the log. */
+    private static String certPrefix(String sha256) {
+        return sha256 == null ? "?" : sha256.substring(0, 16);
+    }
+
+    /** The SHA-256 of the package's first signing certificate, in lowercase hex, or null. */
     @SuppressWarnings("deprecation")
-    private static String certPrefix(Context c, String pkg) {
+    private static String certSha256(Context c, String pkg) {
         try {
-            android.content.pm.Signature[] sigs = c.getPackageManager()
-                    .getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNATURES).signatures;
+            return sha256(c.getPackageManager().getPackageInfo(pkg, android.content.pm.PackageManager.GET_SIGNATURES)
+                    .signatures);
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    private static String sha256(android.content.pm.Signature[] sigs) {
+        try {
             byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(sigs[0].toByteArray());
             StringBuilder b = new StringBuilder();
-            for (int i = 0; i < 8; i++) b.append(String.format("%02x", d[i] & 0xff));
+            for (byte x : d) b.append(String.format(java.util.Locale.ROOT, "%02x", x & 0xff));
             return b.toString();
         } catch (Throwable e) {
-            return "?";
+            return null;
         }
     }
 
     /** Only as part of the system: a sideloaded copy of a vendor app does not make this that head unit. */
     private static boolean installed(Context c, String pkg) {
         try {
-            int flags = c.getPackageManager().getApplicationInfo(pkg, 0).flags;
-            return (flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+            return isSystem(c.getPackageManager().getApplicationInfo(pkg, 0));
         } catch (Throwable e) {
             return false;
         }
     }
 
+    private static boolean isSystem(ApplicationInfo info) {
+        return info != null && (info.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+    }
+
     /** What the head unit reports for the car setup, see {@link CarSetup#detection}. */
     static String carDetection(Context c) {
         return detect(c).carSetup();
+    }
+
+    /** True when Android reports a connected network, or when it cannot tell. */
+    static boolean online(Context c) {
+        return !networkNow(c).equals("network down");
     }
 
     private static String networkNow(Context c) {
