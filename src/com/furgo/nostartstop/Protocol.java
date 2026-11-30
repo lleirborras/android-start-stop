@@ -74,11 +74,13 @@ final class Protocol {
 
     /**
      * Worth a new battery line: nothing logged yet, crossing the engine-running level, half a volt below it, or a volt
-     * and a half above it. The alternator swings between about 14 and 15 V while charging; that is no news.
+     * and a half above it. The alternator swings between about 14 and 15 V while charging; that is no news. Leaving the
+     * running level takes 0.3 V below it, so a reading hovering at 13.0 V does not fill the log.
      */
     static boolean batteryChanged(int lastCentivolts, int centivolts) {
         if (lastCentivolts < 0) return true;
-        boolean was = lastCentivolts >= AutoSwitch.RUNNING_CENTIVOLTS, is = centivolts >= AutoSwitch.RUNNING_CENTIVOLTS;
+        boolean was = lastCentivolts >= AutoSwitch.RUNNING_CENTIVOLTS;
+        boolean is = centivolts >= (was ? AutoSwitch.RUNNING_CENTIVOLTS - 30 : AutoSwitch.RUNNING_CENTIVOLTS);
         if (was != is) return true;
         return Math.abs(centivolts - lastCentivolts) >= (is ? 150 : 50);
     }

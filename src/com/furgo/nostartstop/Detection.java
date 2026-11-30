@@ -8,7 +8,7 @@ final class Detection {
     enum Platform { TOPWAY, FYT, MICRONTEK, NONE, AMBIGUOUS }
 
     final boolean topway, fyt, microntek;
-    /** Version name of the vendor car app com.tw.car, which names the CAN box profile, or null when it is absent. */
+    /** Version name of the vendor car app com.tw.car, which names the CAN box profile, or null when it is absent or not trusted. */
     final String vendorVersion;
 
     Detection(boolean topway, boolean fyt, boolean microntek, String vendorVersion) {
