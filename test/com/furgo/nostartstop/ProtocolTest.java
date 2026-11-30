@@ -73,6 +73,11 @@ public class ProtocolTest {
         check("battery drop", Protocol.batteryChanged(1240, 1180), true);
         check("alternator ripple", Protocol.batteryChanged(1477, 1508), false);
         check("ignition off", Protocol.batteryChanged(1485, 1229), true);
+        check("charging swing", Protocol.batteryChanged(1407, 1508), false);
+        check("charging swing back", Protocol.batteryChanged(1508, 1407), false);
+        check("engine starts", Protocol.batteryChanged(1260, 1322), true);
+        check("engine stops", Protocol.batteryChanged(1322, 1291), true);
+        check("overcharge", Protocol.batteryChanged(1407, 1600), true);
 
         text("volts", Protocol.volts(1234), "12.34");
         text("volts with leading zero", Protocol.volts(1205), "12.05");

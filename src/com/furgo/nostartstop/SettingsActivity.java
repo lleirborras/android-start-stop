@@ -531,6 +531,11 @@ public class SettingsActivity extends Activity {
 
     private void onUpdateClick() {
         if (updateBusy) return;
+        if (!DeviceWatch.online(this)) {
+            showUpdate(Tr.t("No internet"), WARN, false);
+            handler.postDelayed(revertUpdate, REVERT_MS);
+            return;
+        }
         updateBusy = true;
         final Updater.Release found = available;
         handler.removeCallbacks(revertUpdate);
@@ -555,7 +560,7 @@ public class SettingsActivity extends Activity {
                 } catch (final Throwable e) {
                     boolean offline = e instanceof UnknownHostException || e instanceof ConnectException
                             || e instanceof SocketTimeoutException;
-                    finishUpdate("update failed: " + e, offline ? Tr.t("No internet") : Tr.t("Update failed"), WARN, false);
+                    finishUpdate("update failed: " + UpdateCheck.reason(e), offline ? Tr.t("No internet") : Tr.t("Update failed"), WARN, false);
                 }
             }
         }).start();

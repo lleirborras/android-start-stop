@@ -8,6 +8,19 @@ package com.furgo.nostartstop;
  */
 final class CarProfile {
     static final String VENDOR_PACKAGE = "com.tw.car";
+    /** SHA-256 prefixes of the certificates that sign Topway's own com.tw.car builds (older, then current). */
+    private static final String[] VENDOR_CERTS = {"5304915c4bb7baca", "aa6f9fb3070512ac"};
+
+    /**
+     * Whether the vendor app may name the profile: a system app always; on a Topway unit a normal app only when signed
+     * with a known certificate, since an app the user installed could take the package name there.
+     */
+    static boolean vendorTrusted(boolean system, boolean topway, String certPrefix) {
+        if (system) return true;
+        if (!topway || certPrefix == null) return false;
+        for (String c : VENDOR_CERTS) if (c.equals(certPrefix)) return true;
+        return false;
+    }
 
     /** Toggles stop-start on any change; see {@link Protocol#toggleValue}. */
     static final int TOGGLE = 0;
@@ -143,7 +156,7 @@ final class CarProfile {
 
     /** For the log, for example "car app 961_0000_260130, profile 961 (Raise, PSA and Opel, tested)". */
     static String describe(String versionName) {
-        if (versionName == null) return "car app not found";
+        if (versionName == null) return "car app not found or not trusted";
         String code = code(versionName);
         CarProfile p = of(versionName);
         String clean = versionName.replaceAll("[^0-9A-Za-z_.-]", "?");

@@ -72,10 +72,15 @@ final class Protocol {
         return Math.abs(rpm - lastRpm) >= 300 || Math.abs(speed - lastSpeed) >= 10;
     }
 
-    /** Worth a new battery line: nothing logged yet, or at least 0.2 V of change. */
-    /** Half a volt: the alternator's ripple (14.8 to 15.1 V) is no news, ignition off or charging is. */
+    /**
+     * Worth a new battery line: nothing logged yet, crossing the engine-running level, half a volt below it, or a volt
+     * and a half above it. The alternator swings between about 14 and 15 V while charging; that is no news.
+     */
     static boolean batteryChanged(int lastCentivolts, int centivolts) {
-        return lastCentivolts < 0 || Math.abs(centivolts - lastCentivolts) >= 50;
+        if (lastCentivolts < 0) return true;
+        boolean was = lastCentivolts >= AutoSwitch.RUNNING_CENTIVOLTS, is = centivolts >= AutoSwitch.RUNNING_CENTIVOLTS;
+        if (was != is) return true;
+        return Math.abs(centivolts - lastCentivolts) >= (is ? 150 : 50);
     }
 
     static String volts(int centivolts) {

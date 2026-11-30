@@ -56,13 +56,14 @@ final class DeviceWatch {
     }
 
     /**
-     * Version name of the vendor app com.tw.car, which names the CAN box profile, or null when it is absent, or when
-     * it is neither a system app nor on a Topway unit.
+     * Version name of the vendor app com.tw.car, which names the CAN box profile, or null when it is absent or not
+     * trusted, see {@link CarProfile#vendorTrusted}.
      */
     static String vendorCarVersion(Context c) {
-        // Topway units ship com.tw.car as a normal app, so on one (TWUtil is in the framework, no app can add it) any
-        // copy counts. Elsewhere a user-installed app could take the package name and pick the profile.
-        if (!installed(c, CarProfile.VENDOR_PACKAGE) && !(topway() && present(c, CarProfile.VENDOR_PACKAGE))) {
+        if (!present(c, CarProfile.VENDOR_PACKAGE)) return null;
+        // Topway units ship com.tw.car as a normal app; TWUtil is in the framework there, no app can add it.
+        boolean system = installed(c, CarProfile.VENDOR_PACKAGE);
+        if (!CarProfile.vendorTrusted(system, !system && topway(), system ? null : certPrefix(c, CarProfile.VENDOR_PACKAGE))) {
             return null;
         }
         try {
@@ -132,6 +133,11 @@ final class DeviceWatch {
     /** What the head unit reports for the car setup, see {@link CarSetup#detection}. */
     static String carDetection(Context c) {
         return detect(c).carSetup();
+    }
+
+    /** True when Android reports a connected network, or when it cannot tell. */
+    static boolean online(Context c) {
+        return !networkNow(c).equals("network down");
     }
 
     private static String networkNow(Context c) {

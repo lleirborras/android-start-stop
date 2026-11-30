@@ -153,7 +153,9 @@ public class UpdateJob extends JobService {
             completedWithout(app, "release has no APK");
             return true;
         } catch (Exception e) {
-            logFailure(app, UpdateCheck.reason(e));
+            String reason = UpdateCheck.reason(e);
+            // Often the network is up before its DNS works; the job's backoff retries without a line each time.
+            if (!reason.equals("no internet")) logFailure(app, reason);
             return false;
         }
         // The beta program was switched during the check: its answer is for the other channel.

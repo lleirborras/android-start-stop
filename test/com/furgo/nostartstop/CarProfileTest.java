@@ -10,6 +10,12 @@ public class CarProfileTest {
         check("van profile", CarProfile.of("961_0000_260130") == CarProfile.PSA_RAISE, true);
         check("van tested", CarProfile.of("961_0000_260130").tested, true);
         check("van toggles", CarProfile.of("961_0000_260130").kind, CarProfile.TOGGLE);
+        check("system app trusted", CarProfile.vendorTrusted(true, false, null), true);
+        check("van car app trusted", CarProfile.vendorTrusted(false, true, "aa6f9fb3070512ac"), true);
+        check("older vendor cert trusted", CarProfile.vendorTrusted(false, true, "5304915c4bb7baca"), true);
+        check("other cert on Topway", CarProfile.vendorTrusted(false, true, "0123456789abcdef"), false);
+        check("unreadable cert", CarProfile.vendorTrusted(false, true, null), false);
+        check("van cert off Topway", CarProfile.vendorTrusted(false, false, "aa6f9fb3070512ac"), false);
         check("van line", CarProfile.describe("961_0000_260130"),
                 "car app 961_0000_260130, profile 961 (Raise, PSA and Opel, tested)");
 
@@ -23,7 +29,7 @@ public class CarProfileTest {
         check("Ford has none", CarProfile.of("41_0000_210812"), null);
         check("Ford line", CarProfile.describe("41_0000_210812"),
                 "car app 41_0000_210812, profile 41 (no stop-start command known)");
-        check("not installed", CarProfile.describe(null), "car app not found");
+        check("not installed", CarProfile.describe(null), "car app not found or not trusted");
         check("no underscore", CarProfile.code("961"), "961");
         check("lower case refused", CarProfile.code("abc_1"), null);
         check("empty refused", CarProfile.code("_0000"), null);
