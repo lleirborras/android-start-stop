@@ -51,7 +51,28 @@ final class Marks {
     /** Ends an open action not marked done after TIMEOUT_MS; returns its log line, or null. */
     String expire(long now) {
         if (open < 0 || now - startedAt < TIMEOUT_MS) return null;
-        String line = "mark not done: " + name(open, note);
+        return end(now, "");
+    }
+
+    /** Ends the open action when the screen closes; returns its log line, or null when none is open. */
+    String close(long now) {
+        return open < 0 ? null : end(now, ", screen closed");
+    }
+
+    /** Takes over an open action from before the screen was rebuilt. */
+    void restore(int action, long started, String savedNote) {
+        if (action < 0 || action >= ACTIONS.length) return;
+        open = action;
+        startedAt = started;
+        note = action == OTHER ? note(savedNote) : "";
+    }
+
+    String note() {
+        return note;
+    }
+
+    private String end(long now, String why) {
+        String line = "mark not done: " + name(open, note) + ", " + Math.max(0, (now - startedAt) / 1000) + " s" + why;
         open = -1;
         return line;
     }

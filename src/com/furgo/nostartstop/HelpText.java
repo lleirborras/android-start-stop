@@ -799,7 +799,7 @@ final class HelpText {
                     + "donc Couper le moteur n'a pas besoin de Terminé. Autre chose accepte une courte note.",
                     "In den Einstellungen unter Fahrzeugdaten aufzeichnen, solange es an ist. Tippen Sie kurz vor "
                     + "einer Aktion auf sie und gleich danach auf Fertig: Das Protokoll erhält eine Zeile mark start "
-                    + "und eine mark done, damit die Fahrzeugdaten dazwischen der Aktion zugeordnet werden können. "
+                    + "und eine mark done, damit die Fahrzeugdaten davor und danach der Aktion zugeordnet werden können. "
                     + "Eine Aktion nach der anderen; ohne Fertig endet sie nach 60 Sekunden von selbst. Zündung aus "
                     + "schaltet das Radio ab, daher braucht Motor abstellen kein Fertig. Etwas anderes nimmt eine "
                     + "kurze Notiz.",

@@ -20,6 +20,8 @@ import android.widget.TextView;
 public class MarkActivity extends Activity implements CanBox.Listener {
     private static final int TEXT = Ui.TEXT;
     private static final int MUTED = Ui.MUTED;
+    private static final long REQUERY_MS = 5000;
+    private static final String SAVED_OPEN = "open", SAVED_STARTED = "started", SAVED_NOTE = "note";
 
     private final Handler handler = new Handler();
     private final Marks marks = new Marks();
@@ -28,6 +30,20 @@ public class MarkActivity extends Activity implements CanBox.Listener {
     private TextView status;
     private EditText note;
     private boolean builtNarrow;
+    private boolean linked;   // the CAN box link is open, so frames are recorded
+
+    // Reopens a link that did not open and asks again, as the main screen does, so recording does not stop silently.
+    private final Runnable requery = new Runnable() {
+        @Override
+        public void run() {
+            if (!linked) {
+                linked = box.open();
+                render();
+            }
+            if (linked) box.query();
+            handler.postDelayed(this, REQUERY_MS);
+        }
+    };
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -44,13 +60,28 @@ public class MarkActivity extends Activity implements CanBox.Listener {
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         box = new CanBox(this, this);
+        if (savedInstanceState != null) {
+            marks.restore(savedInstanceState.getInt(SAVED_OPEN, -1), savedInstanceState.getLong(SAVED_STARTED),
+                    savedInstanceState.getString(SAVED_NOTE));
+        }
         setContentView(build());
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt(SAVED_OPEN, marks.open());
+        out.putLong(SAVED_STARTED, marks.startedAt());
+        out.putString(SAVED_NOTE, marks.note());
     }
 
     @Override
     public void onConfigurationChanged(android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
-        if ((c.screenWidthDp < Ui.NARROW_DP) == builtNarrow) return;
+        if ((c.screenWidthDp < Ui.NARROW_DP) != builtNarrow) rebuild();
+    }
+
+    private void rebuild() {
         String typed = note.getText().toString();
         setContentView(build());
         note.setText(typed);
@@ -66,15 +97,22 @@ public class MarkActivity extends Activity implements CanBox.Listener {
             return;
         }
         box.setCaptureFrames(true);
-        if (box.open()) box.query();
-        render();
+        linked = false;
+        requery.run();
         if (marks.open() >= 0) tick.run();
     }
 
     @Override
     protected void onPause() {
         handler.removeCallbacks(tick);
+        handler.removeCallbacks(requery);
+        // Close or Back with an action open: the log still gets its end.
+        if (isFinishing()) {
+            String line = marks.close(SystemClock.elapsedRealtime());
+            if (line != null) LogFile.append(this, line);
+        }
         box.close();
+        linked = false;
         super.onPause();
     }
 
@@ -151,7 +189,7 @@ public class MarkActivity extends Activity implements CanBox.Listener {
         }
 
         note = new EditText(this);
-        note.setHint(Tr.t("Something else: what it is (optional)"));
+        note.setHint(Tr.t("Something else: what it is (optional, goes in the log)"));
         note.setHintTextColor(MUTED);
         note.setTextColor(TEXT);
         note.setSingleLine(true);
@@ -166,6 +204,21 @@ public class MarkActivity extends Activity implements CanBox.Listener {
         scroll.addView(grid);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.setFilterTouchesWhenObscured(true);
+        // The window's real width decides: split screen does not always come with a new configuration.
+        root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (r > l && (r - l < dp(Ui.NARROW_DP)) != builtNarrow) {
+                    builtNarrow = !builtNarrow;
+                    v.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isFinishing()) rebuild();
+                        }
+                    });
+                }
+            }
+        });
         return root;
     }
 
@@ -178,8 +231,9 @@ public class MarkActivity extends Activity implements CanBox.Listener {
     }
 
     private void onTap(int action) {
-        long now = SystemClock.elapsedRealtime();
-        String line = marks.tap(action, now, note.getText().toString());
+        // Nothing is recorded without the link: only an open action may still be marked done.
+        if (!linked && marks.open() < 0) return;
+        String line = marks.tap(action, SystemClock.elapsedRealtime(), note.getText().toString());
         if (line == null) return;
         if (marks.open() == action) {
             box.markWindow();
@@ -193,11 +247,13 @@ public class MarkActivity extends Activity implements CanBox.Listener {
     private void render() {
         int open = marks.open();
         long seconds = open < 0 ? 0 : (SystemClock.elapsedRealtime() - marks.startedAt()) / 1000;
-        status.setText(open < 0 ? Tr.t("Ready. Recording car data.")
-                : Tr.t("Now: {0}. Tap Done when it has happened.", Tr.t(Marks.LABELS[open])));
+        status.setText(open >= 0 ? Tr.t("Now: {0}. Tap Done when it has happened.", Tr.t(Marks.LABELS[open]))
+                : linked ? Tr.t("Ready. Recording car data.")
+                : Tr.t("Not connected to the car: nothing is recorded. Trying again."));
+        status.setTextColor(open < 0 && !linked ? Ui.WARN : TEXT);
         for (int i = 0; i < buttons.length; i++) {
             TextView b = buttons[i];
-            boolean usable = open < 0 || open == i;
+            boolean usable = open == i || (open < 0 && linked);
             b.setText(open == i ? Tr.t("Done · {0} s", seconds) : Tr.t(Marks.LABELS[i]));
             b.setEnabled(usable);
             b.setTextColor(usable ? TEXT : Ui.DISABLED_TEXT);

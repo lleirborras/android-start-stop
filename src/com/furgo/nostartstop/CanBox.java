@@ -44,8 +44,10 @@ final class CanBox {
     // High enough that frames changing often (counters, speed flags) do not use it up before a rare one, such as
     // a stop-start state, changes: each id still logs at most MAX_LINES_PER_FRAME_ID.
     private static final int MAX_FRAME_LINES = 2000;
-    /** After an action mark: enough for the frames an action changes, not for a whole drive's. */
+    /** After an action mark: lines each frame id may log again, and in total; all marks of one link together. */
+    private static final int MARK_LINES_PER_FRAME_ID = 3;
     private static final int MAX_MARK_FRAME_LINES = 300;
+    private static final int MAX_MARKS_FRAME_LINES = 3000;
     private static final int MAX_FUNCTION_LINES = 40;
     /** Any app can send Microntek status broadcasts: a flood of changing frames must not fill the log. */
     private static final LogBudget STATUS_LINES = new LogBudget(200);
@@ -419,13 +421,17 @@ final class CanBox {
     }
 
     /**
-     * An action was marked: each frame id may log again, so the frames around the mark are kept even when the
-     * per-id limit was used up earlier in the drive. A change is still needed: the last bytes per id are kept.
+     * An action was marked: each frame id that used up its lines may log a few more, so the frames around the mark
+     * are kept even late in a drive. The ids already seen keep their slots, so a rare id is not crowded out, and a
+     * change is still needed: the last bytes per id are kept.
      */
     void markWindow() {
-        otherFrameLines.clear();
-        frameLines = 0;
-        frameLimit = MAX_MARK_FRAME_LINES;
+        for (Map.Entry<Integer, Integer> e : otherFrameLines.entrySet()) {
+            e.setValue(Math.min(e.getValue(), MAX_LINES_PER_FRAME_ID - MARK_LINES_PER_FRAME_ID));
+        }
+        // The drive's own budget stays; each mark adds room, up to a cap so many marks cannot rotate the log away.
+        frameLimit = Math.min(Math.max(frameLimit, frameLines + MAX_MARK_FRAME_LINES),
+                MAX_FRAME_LINES + MAX_MARKS_FRAME_LINES);
     }
 
     /** Head unit identity, only asked for while the user records car data. */
