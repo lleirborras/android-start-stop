@@ -777,6 +777,42 @@ final class HelpText {
                     "No ecrã Registo, Android 10 e posteriores. Escreve todo o registo em "
                     + "Download/nostartstop-<data>-<hora>.log no armazenamento do rádio. As linhas sobre uma falha "
                     + "têm uma barra âmbar ao lado."},
+            {"In Settings, under Record car data, while it is on. Tap an action just before you do it, then Done just "
+                    + "after: the log gets a mark start and a mark done line, so the car data around them can be "
+                    + "matched to the action. One action at a time; one not marked done within 60 seconds ends by "
+                    + "itself. Turning the key off stops the head unit, so Stop the engine needs no Done. Something "
+                    + "else takes a short note.",
+                    "A Configuració, sota Registra dades del cotxe, mentre està activat. Toca una acció just abans "
+                    + "de fer-la i Fet just després: el registre rep una línia mark start i una mark done, perquè les "
+                    + "dades del cotxe del voltant es puguin relacionar amb l'acció. Una acció cada vegada; si no es "
+                    + "marca Fet en 60 segons, acaba sola. Treure la clau atura la ràdio, així que Aturar el motor no "
+                    + "necessita Fet. Una altra cosa admet una nota curta.",
+                    "En Ajustes, bajo Registrar datos del coche, mientras está activado. Toca una acción justo antes "
+                    + "de hacerla y Hecho justo después: el registro recibe una línea mark start y una mark done, para "
+                    + "relacionar los datos del coche de alrededor con la acción. Una acción cada vez; si no se marca "
+                    + "Hecho en 60 segundos, termina sola. Quitar la llave apaga la radio, así que Parar el motor no "
+                    + "necesita Hecho. Otra cosa admite una nota corta.",
+                    "Dans Réglages, sous Enregistrer les données du véhicule, quand il est activé. Touchez une action "
+                    + "juste avant de la faire, puis Terminé juste après : le journal reçoit une ligne mark start et "
+                    + "une mark done, pour relier les données du véhicule autour à l'action. Une action à la fois ; "
+                    + "sans Terminé dans les 60 secondes, elle se termine seule. Couper le contact éteint l'autoradio, "
+                    + "donc Couper le moteur n'a pas besoin de Terminé. Autre chose accepte une courte note.",
+                    "In den Einstellungen unter Fahrzeugdaten aufzeichnen, solange es an ist. Tippen Sie kurz vor "
+                    + "einer Aktion auf sie und gleich danach auf Fertig: Das Protokoll erhält eine Zeile mark start "
+                    + "und eine mark done, damit die Fahrzeugdaten davor und danach der Aktion zugeordnet werden können. "
+                    + "Eine Aktion nach der anderen; ohne Fertig endet sie nach 60 Sekunden von selbst. Zündung aus "
+                    + "schaltet das Radio ab, daher braucht Motor abstellen kein Fertig. Etwas anderes nimmt eine "
+                    + "kurze Notiz.",
+                    "In Impostazioni, sotto Registra dati dell'auto, quando è attivo. Tocca un'azione subito prima di "
+                    + "farla e Fatto subito dopo: il registro riceve una riga mark start e una mark done, così i dati "
+                    + "dell'auto intorno si possono collegare all'azione. Un'azione alla volta; senza Fatto entro 60 "
+                    + "secondi finisce da sola. Togliere la chiave spegne l'autoradio, quindi Spegnere il motore non "
+                    + "richiede Fatto. Altro accetta una breve nota.",
+                    "Nas Definições, em Registar dados do carro, enquanto está ligado. Toque numa ação mesmo antes de "
+                    + "a fazer e em Feito logo depois: o registo recebe uma linha mark start e uma mark done, para "
+                    + "relacionar os dados do carro à volta com a ação. Uma ação de cada vez; sem Feito em 60 "
+                    + "segundos, termina sozinha. Desligar a chave desliga o rádio, por isso Desligar o motor não "
+                    + "precisa de Feito. Outra coisa aceita uma nota curta."},
             {"Off by default. Also logs the raw frames from the car, engine and vehicle speed, battery voltage and the "
                     + "head unit's identity. This may include vehicle details such as the VIN. Leave it off unless you "
                     + "are asked for it.",

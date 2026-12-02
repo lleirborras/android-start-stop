@@ -62,6 +62,7 @@ public class SettingsActivity extends Activity {
     private Toggle bootSwitch;
     private Toggle startSwitch;
     private Toggle captureSwitch;
+    private View markRow, markLine;   // Mark actions and the rule above it: shown only while car data is recorded
     private Toggle autoUpdateSwitch;
     private Toggle betaSwitch;
     private Toggle telemetrySwitch;   // null when the build has no PostHog key
@@ -231,6 +232,15 @@ public class SettingsActivity extends Activity {
                         toggleCapture();
                     }
                 });
+        linkRow(data, Tr.t("Mark actions"), Tr.t("Mark what you do, to match it to the car data."),
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        startActivity(new Intent(SettingsActivity.this, MarkActivity.class));
+                    }
+                });
+        markRow = data.getChildAt(data.getChildCount() - 1);
+        markLine = data.getChildAt(data.getChildCount() - 2);
 
         LinearLayout updates = group(second, Tr.t("UPDATES"));
         updateView = actionRow(updates, Tr.t("Installed: {0}", versionLabel()), new View.OnClickListener() {
@@ -726,6 +736,9 @@ public class SettingsActivity extends Activity {
         renderSwitch(bootSwitch, Prefs.applyAtBoot(this));
         renderSwitch(startSwitch, StartListener.enabled(this));
         renderSwitch(captureSwitch, Prefs.captureFrames(this));
+        int mark = Prefs.captureFrames(this) ? View.VISIBLE : View.GONE;
+        markRow.setVisibility(mark);
+        markLine.setVisibility(mark);
         renderSwitch(autoUpdateSwitch, Prefs.autoUpdate(this));
         renderSwitch(betaSwitch, Prefs.betaProgram(this));
         if (telemetrySwitch != null) renderSwitch(telemetrySwitch, Prefs.telemetry(this));
