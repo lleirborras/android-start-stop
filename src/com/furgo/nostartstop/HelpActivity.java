@@ -268,6 +268,11 @@ public class HelpActivity extends Activity {
         item(card, Tr.t("Record car data"), Tr.t("Off by default. Also logs the raw frames from the car, engine and vehicle "
                 + "speed, battery voltage and the head unit's identity. This may include vehicle details such as "
                 + "the VIN. Leave it off unless you are asked for it."));
+        item(card, Tr.t("Mark actions"), Tr.t("In Settings, under Record car data, while it is on. Tap an action just "
+                + "before you do it, then Done just after: the log gets a mark start and a mark done line, so the car "
+                + "data around them can be matched to the action. One action at a time; one not marked done within "
+                + "60 seconds ends by itself. Turning the key off stops the head unit, so Stop the engine needs no "
+                + "Done. Something else takes a short note."));
         item(card, Tr.t("Beta: reach the car without adb"), Tr.t("Off by default, in Settings under BETA. Some head units block "
                 + "the link to the car for apps that are not part of the system, and the main screen says NOT "
                 + "CONNECTED. This asks Android to lift that block for this app only; the panel's Try Beta button "

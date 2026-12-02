@@ -44,6 +44,8 @@ final class CanBox {
     // High enough that frames changing often (counters, speed flags) do not use it up before a rare one, such as
     // a stop-start state, changes: each id still logs at most MAX_LINES_PER_FRAME_ID.
     private static final int MAX_FRAME_LINES = 2000;
+    /** After an action mark: enough for the frames an action changes, not for a whole drive's. */
+    private static final int MAX_MARK_FRAME_LINES = 300;
     private static final int MAX_FUNCTION_LINES = 40;
     /** Any app can send Microntek status broadcasts: a flood of changing frames must not fill the log. */
     private static final LogBudget STATUS_LINES = new LogBudget(200);
@@ -76,7 +78,7 @@ final class CanBox {
     private byte[] lastFrame;
     // Other frames are logged, only when the user opts in, so the real stop-start state can be found in them later.
     private boolean captureFrames;
-    private int frameLines;
+    private int frameLines, frameLimit = MAX_FRAME_LINES;
     private final Map<Integer, byte[]> otherFrames = new HashMap<Integer, byte[]>();
     private final Map<Integer, Integer> otherFrameLines = new HashMap<Integer, Integer>();
     // Frame 57 is a candidate for the real stop-start state, logged always. Kept per process: the screen reconnects on
@@ -290,6 +292,7 @@ final class CanBox {
         otherFrames.clear();
         otherFrameLines.clear();
         frameLines = 0;
+        frameLimit = MAX_FRAME_LINES;
         functionLines = 0;
         resetEngine();
         engineLines = 0;
@@ -337,6 +340,7 @@ final class CanBox {
         otherFrames.clear();
         otherFrameLines.clear();
         frameLines = 0;
+        frameLimit = MAX_FRAME_LINES;
         functionLines = 0;
         log("beta: " + o.name() + " link open");
         return true;
@@ -412,6 +416,16 @@ final class CanBox {
         captureFrames = on;
         if (!on) resetEngine();
         else if (!was && tw != null) requestCarData();
+    }
+
+    /**
+     * An action was marked: each frame id may log again, so the frames around the mark are kept even when the
+     * per-id limit was used up earlier in the drive. A change is still needed: the last bytes per id are kept.
+     */
+    void markWindow() {
+        otherFrameLines.clear();
+        frameLines = 0;
+        frameLimit = MAX_MARK_FRAME_LINES;
     }
 
     /** Head unit identity, only asked for while the user records car data. */
@@ -579,7 +593,7 @@ final class CanBox {
     }
 
     private void onOtherFrame(int id, byte[] b) {
-        if (!captureFrames || Protocol.noisyFrame(id) || frameLines >= MAX_FRAME_LINES) return;
+        if (!captureFrames || Protocol.noisyFrame(id) || frameLines >= frameLimit) return;
         Integer lines = otherFrameLines.get(id);
         if (lines == null && otherFrameLines.size() >= MAX_FRAME_IDS) return;
         int n = lines == null ? 0 : lines;

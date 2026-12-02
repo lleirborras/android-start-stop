@@ -55,6 +55,7 @@ public class TrTest {
         keys.add("ASSUMED");
         keys.add("FROM THE CAR");
         keys.add("SENT");
+        for (String label : Marks.LABELS) keys.add(label);
         for (String k : keys) {
             if (!Tr.has(k)) fail("no translations for \"" + k + "\"");
         }
