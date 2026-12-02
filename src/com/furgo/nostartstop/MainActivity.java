@@ -800,7 +800,7 @@ public class MainActivity extends Activity implements CanBox.Listener {
         boolean wrongFree = !unknown && free;
         wrongButton.setEnabled(wrongFree);
         wrongButton.setTextColor(wrongFree ? TEXT : DISABLED_TEXT);
-        wrongButton.setAlpha(wrongFree ? 1f : 0.6f);
+        wrongButton.setBackgroundDrawable(wrongFree ? Ui.neutral(this) : Ui.dashed(this));
         boolean canSet = unknown && free && canFollow;
         // The colours of the state each one sets: white for on, green for off.
         renderOutlined(setOnButton, canSet, ACCENT, ACCENT);
@@ -1376,14 +1376,14 @@ public class MainActivity extends Activity implements CanBox.Listener {
         FrameLayout slot = new FrameLayout(this);
         wrongButton = Ui.text(this, Tr.t("Car shows the other state"), 16, TEXT, Ui.medium());
         wrongButton.setGravity(Gravity.CENTER);
-        wrongButton.setBackgroundDrawable(Ui.ghost(this, false));
+        wrongButton.setPadding(0, 0, 0, dp(Ui.shadowDp()));
         wrongButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 onWrongTap();
             }
         });
-        slot.addView(wrongButton, new FrameLayout.LayoutParams(-1, dp(48)));
+        slot.addView(wrongButton, new FrameLayout.LayoutParams(-1, dp(56)));
 
         setRow = new LinearLayout(this);
         setOnButton = setButton(Tr.t("Started"), AssumedState.ON);
