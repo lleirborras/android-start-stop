@@ -607,7 +607,8 @@ final class CanBox {
         otherFrames.put(id, b.clone());
         otherFrameLines.put(id, n + 1);
         frameLines++;
-        log("frame " + id + " " + hex(b));
+        // Frame 58 is decoded only for the PSA Raise box; a beta profile's box may use the id for something else.
+        log("frame " + id + " " + hex(b) + (profile == null ? CarWarnings.describe(id, b) : ""));
     }
 
     // Per process: a refusal is logged once, not on every query.
