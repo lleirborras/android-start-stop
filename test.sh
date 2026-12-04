@@ -17,6 +17,7 @@ find test -name '*.java' -exec javac -encoding UTF-8 -Xlint:all -Werror -d "$out
     src/com/furgo/nostartstop/CarProfile.java src/com/furgo/nostartstop/CarSetup.java \
     src/com/furgo/nostartstop/Detection.java src/com/furgo/nostartstop/SendGate.java \
     src/com/furgo/nostartstop/ListenerLog.java src/com/furgo/nostartstop/DownloadUrl.java src/com/furgo/nostartstop/LogMigration.java src/com/furgo/nostartstop/LogLine.java src/com/furgo/nostartstop/Marks.java \
+    src/com/furgo/nostartstop/CarWarnings.java \
     src/com/furgo/nostartstop/Problem.java src/com/furgo/nostartstop/FirstRun.java \
     src/com/furgo/nostartstop/Tr.java src/com/furgo/nostartstop/Strings.java src/com/furgo/nostartstop/HelpText.java {} +
 java -cp "$out" com.furgo.nostartstop.ProtocolTest
@@ -26,6 +27,7 @@ java -cp "$out" com.furgo.nostartstop.CarSetupTest
 java -cp "$out" com.furgo.nostartstop.SendGateTest
 java -cp "$out" com.furgo.nostartstop.LogLineTest
 java -cp "$out" com.furgo.nostartstop.MarksTest
+java -cp "$out" com.furgo.nostartstop.CarWarningsTest
 java -cp "$out" com.furgo.nostartstop.BootIdTest
 java -cp "$out" com.furgo.nostartstop.WakeRulesTest
 java -cp "$out" com.furgo.nostartstop.AutoSwitchTest
